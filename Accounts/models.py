@@ -16,6 +16,7 @@ class User(AbstractUser):
     ]
     user_type = models.CharField(max_length=10, choices=USER_TYPE_CHOICES, default='S')
     username = models.CharField(max_length=11, validators=[phone_regex], unique=True)
+    email = models.EmailField(unique=True, null=True, blank=True)
 
     class Meta:
         verbose_name = 'User'
@@ -27,8 +28,15 @@ class User(AbstractUser):
 
 class Teacher(models.Model):
     """Teacher-specific data"""
+    APPLICATION_CHOICES = [
+        ('R', 'تایید نشده'),
+        ('A', 'تایید شده')
+    ]
     user = models.OneToOneField(User, on_delete=models.CASCADE, related_name='teacher_profile')
     hourly_rate = models.FloatField(default=0)
+    #national_code = models.CharField(max_length=10, unique=True)
+    status = models.CharField(default=False, choices=APPLICATION_CHOICES, null=True, blank=True, max_length=1)
+    resume = models.FileField(upload_to='resumes/')
 
     def __str__(self):
         return f"Teacher: {self.user.username}"
