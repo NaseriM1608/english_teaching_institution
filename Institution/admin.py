@@ -3,7 +3,7 @@ from .models import (
     PlacementTest, MultipleChoiceProblem, Answer,
     StudentAnswer, Class, Enrollment, Attendance,
     ReadingAnswer, ReadingProblem,WritingProblem,
-    WritingStudentAnswer
+    WritingStudentAnswer, TestResult
 )
 
 class AnswerInline(admin.TabularInline):
@@ -14,11 +14,18 @@ class ReadingAnswerInline(admin.TabularInline):
     model = ReadingAnswer
     extra = 4
 
+
 @admin.register(PlacementTest)
 class PlacementTestAdmin(admin.ModelAdmin):
+    list_display = []
+    list_filter = ['created_at', 'is_active']
+
+
+@admin.register(TestResult)
+class TestResultAdmin(admin.ModelAdmin):
     list_display = ['student', 'test_date', 'mc_score', 'reading_score', 'writing_score']
     list_filter = ['test_date']
-    search_fields = ['student__user__username', 'student__user__email']
+
 
 @admin.register(MultipleChoiceProblem)
 class MultipleChoiceProblemsAdmin(admin.ModelAdmin):
@@ -26,10 +33,12 @@ class MultipleChoiceProblemsAdmin(admin.ModelAdmin):
     search_fields = ['problem']
     inlines = [AnswerInline]
 
+
 @admin.register(Answer)
 class AnswersAdmin(admin.ModelAdmin):
     list_display = ['answer', 'problem', 'is_correct']
     list_filter = ['is_correct', 'problem']
+
 
 @admin.register(ReadingProblem)
 class ReadingProblemAdmin(admin.ModelAdmin):
@@ -37,16 +46,19 @@ class ReadingProblemAdmin(admin.ModelAdmin):
     search_fields = ['problem']
     inlines = [ReadingAnswerInline]
 
+
 @admin.register(WritingProblem)
 class WritingProblemAdmin(admin.ModelAdmin):
     list_display = ['id', 'problem']
     search_fields = ['problem']
 
+
 @admin.register(WritingStudentAnswer)
 class WritingStudentAnswerAdmin(admin.ModelAdmin):
-    list_display = ['placement_test', 'writing_problem', 'ai_score']
+    list_display = ['writing_problem', 'ai_score']
     readonly_fields = ['ai_score', 'ai_feedback']
-    search_fields = ['placement_test__student__user__username']
+    search_fields = ['problem__placement_test__student__user__username']
+
 
 @admin.register(Class)
 class ClassAdmin(admin.ModelAdmin):
@@ -54,17 +66,20 @@ class ClassAdmin(admin.ModelAdmin):
     list_filter = ['level', 'is_active', 'teacher']
     search_fields = ['teacher__user__username']
 
+
 @admin.register(Enrollment)
 class EnrollmentAdmin(admin.ModelAdmin):
     list_display = ['student', 'classroom', 'score']
     list_filter = ['classroom']
     search_fields = ['student__user__username', 'classroom__level']
 
+
 @admin.register(StudentAnswer)
 class StudentAnswerAdmin(admin.ModelAdmin):
-    list_display = ['placement_test', 'problem', 'selected_answer', 'is_correct']
-    list_filter = ['is_correct', 'placement_test']
+    list_display = ['problem', 'selected_answer', 'is_correct']
+    list_filter = ['is_correct']
     search_fields = ['problem__problem']
+
 
 @admin.register(Attendance)
 class AttendanceAdmin(admin.ModelAdmin):

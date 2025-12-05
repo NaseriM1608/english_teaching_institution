@@ -1,108 +1,85 @@
 from django.db import models
 from Accounts.models import Teacher, Student
+from django.core.validators import MaxValueValidator, MinValueValidator
 
 
-class PlacementTest(models.Model):
+class TestResult(models.Model):
+    """Records when a student takes a placement test"""
+    student = models.OneToOneField(Student, on_delete=models.CASCADE, related_name='test_result')
+    placement_test = models.ForeignKey(PlacementTest, on_delete=models.CASCADE, related_name='results')
     test_date = models.DateTimeField(auto_now_add=True)
-    student = models.OneToOneField(Student, on_delete=models.CASCADE)
-    calculated_level = models.CharField(max_length=5)
+    calculated_level = models.CharField(max_length=5, blank=True)
+    student_mc_score = models.FloatField(default=0)
+    student_reading_score = models.FloatField(default=0)
+    student_writing_score = models.FloatField(default=0)
+
+    def __str__(self):
+        return f"{self.student.user.username} - {self.placement_test.name} ({self.test_date.date()})"
 
     @property
     def mc_score(self):
-        """Calculate and save the score"""
-        return self.mc_answers.filter(is_correct=True).count()
-
-    @property
-    def reading_score(self):
-        return self.reading_answers.filter(is_correct=True).count()
+        """Count of correct MC answers"""
+        return self.mc_student_answers.filter(is_correct=True).count()
 
     @property
     def mc_count(self):
-        return self.mc_answers.count()
+        """Number of MC problems in this test"""
+        return self.placement_test.mc_problems.count()
 
     @property
-    def writing_score(self):
-        try:
-            return self.writing_answer.ai_score
-        except WritingStudentAnswer.DoesNotExist:
-            return 0
+    def reading_score(self):
+        """Count of correct Reading answers"""
+        return self.reading_student_answers.filter(is_correct=True).count()
 
     @property
     def reading_count(self):
-        return self.reading_answers.count()
+        """Number of Reading problems in this test"""
+        return self.placement_test.reading_problems.count()
+
+    @property
+    def writing_score(self):
+        """Return AI score for the writing answer (expected 0..100)."""
+        try:
+            ws = self.writing_student_answer
+            return ws.ai_score
+        except WritingStudentAnswer.DoesNotExist:
+            return 0
 
     def calculate_weighted_score(self):
-        """Calculate weighted score with safe division"""
-        writing_component = self.writing_score * 0.4
+        """
+        Normalize each component to 0..100, then apply weights:
+          writing 40%, reading 35%, mc 25%
+        Returns a number 0..100.
+        """
+        mc_pct = (self.mc_score / self.mc_count * 100) if self.mc_count > 0 else 0
+        reading_pct = (self.reading_score / self.reading_count * 100) if self.reading_count > 0 else 0
+        writing_pct = float(self.writing_score)
 
-        # Avoid division by zero
-        reading_component = (self.reading_score / self.reading_count * 0.35) if self.reading_count > 0 else 0
-        mc_component = (self.mc_score / self.mc_count * 0.25) if self.mc_count > 0 else 0
-
-        return writing_component + reading_component + mc_component
-
-    def __str__(self):
-        return f"Placement Test - {self.student.user.username} ({self.test_date.date()})"
-
-
-class WritingProblem(models.Model):
-    problem = models.TextField(max_length=500)
-
-    def __str__(self):
-        return f"Writing Problem {self.id}: {self.problem[:50]}..."
+        weighted = (writing_pct * 0.40) + (reading_pct * 0.35) + (mc_pct * 0.25)
+        return weighted
 
 
-class WritingStudentAnswer(models.Model):
-    writing_problem = models.ForeignKey(WritingProblem, on_delete=models.CASCADE)
-    placement_test = models.OneToOneField(PlacementTest, on_delete=models.CASCADE, related_name='writing_answer')
-    writing_answer = models.TextField(max_length=500)
-    ai_score = models.PositiveIntegerField()
-    ai_feedback = models.TextField(null=True, blank=True)
+class PlacementTest(models.Model):
+    """Template for a placement test - reusable across all students"""
+    name = models.CharField(max_length=200)
+    created_at = models.DateTimeField(auto_now_add=True)
+    is_active = models.BooleanField(default=True)
 
     def __str__(self):
-        return f"Writing Answer for {self.placement_test.student.user.username} - Score: {self.ai_score}"
-
-
-class ReadingProblem(models.Model):
-    problem = models.TextField(max_length=500)
-
-    def __str__(self):
-        return f"Reading Problem {self.id}: {self.problem[:50]}..."
-
-
-class ReadingAnswer(models.Model):
-    answer = models.CharField(max_length=500)
-    reading_problem = models.ForeignKey(ReadingProblem, on_delete=models.CASCADE, related_name='answers')
-    is_correct = models.BooleanField(default=False)
-
-    def __str__(self):
-        return f"Answer {self.id} for Problem {self.reading_problem.id} ({'✓' if self.is_correct else '✗'})"
-
-
-class ReadingStudentAnswer(models.Model):
-    placement_test = models.ForeignKey(PlacementTest, on_delete=models.CASCADE, related_name="reading_answers")
-    reading_problem = models.ForeignKey(ReadingProblem, on_delete=models.CASCADE)
-    selected_answer = models.ForeignKey(ReadingAnswer, on_delete=models.CASCADE)
-    is_correct = models.BooleanField()
-
-    class Meta:
-        constraints = [
-            models.UniqueConstraint(fields=['placement_test', 'reading_problem'],
-                                    name='unique_reading_answer_per_problem')
-        ]
-
-    def __str__(self):
-        return f"{self.placement_test.student.user.username} - Reading Problem {self.reading_problem.id} ({'✓' if self.is_correct else '✗'})"
+        return f"{self.name}"
 
 
 class MultipleChoiceProblem(models.Model):
+    """MC problems belong to a test template"""
     problem = models.CharField(max_length=500)
+    placement_test = models.ForeignKey(PlacementTest, on_delete=models.CASCADE, related_name='mc_problems')
 
     def __str__(self):
         return f"Problem {self.id}: {self.problem[:50]}..."
 
 
 class Answer(models.Model):
+    """Possible answers for MC problems"""
     answer = models.CharField(max_length=500)
     problem = models.ForeignKey(MultipleChoiceProblem, on_delete=models.CASCADE, related_name='answers')
     is_correct = models.BooleanField(default=False)
@@ -111,21 +88,87 @@ class Answer(models.Model):
         return f"Answer {self.id} ({'✓' if self.is_correct else '✗'})"
 
 
+
+
+
+class ReadingProblem(models.Model):
+    """Reading problems belong to a test template"""
+    problem = models.TextField()
+    placement_test = models.ForeignKey(PlacementTest, on_delete=models.CASCADE, related_name="reading_problems")
+
+    def __str__(self):
+        return f"Reading Problem {self.id}: {self.problem[:50]}..."
+
+
+class ReadingAnswer(models.Model):
+    """Possible answers for reading problems"""
+    answer = models.CharField(max_length=500)
+    reading_problem = models.ForeignKey(ReadingProblem, on_delete=models.CASCADE, related_name='answers')
+    is_correct = models.BooleanField(default=False)
+
+    def __str__(self):
+        return f"Answer {self.id} for Problem {self.reading_problem.id} ({'✓' if self.is_correct else '✗'})"
+
+
+class WritingProblem(models.Model):
+    """Writing prompt belongs to a test template"""
+    problem = models.TextField()
+    placement_test = models.OneToOneField(PlacementTest, on_delete=models.CASCADE, related_name='writing_problem')
+
+    def __str__(self):
+        return f"Writing Problem {self.id}: {self.problem[:50]}..."
+
+
 class StudentAnswer(models.Model):
-    placement_test = models.ForeignKey(PlacementTest, on_delete=models.CASCADE, related_name='mc_answers')
-    problem = models.ForeignKey(MultipleChoiceProblem, on_delete=models.CASCADE)
+    """Student's selected answer for an MC problem"""
+    test_result = models.ForeignKey(TestResult, on_delete=models.CASCADE, related_name='mc_student_answers')
+    problem = models.ForeignKey(MultipleChoiceProblem, on_delete=models.CASCADE, related_name='student_answers')
     selected_answer = models.ForeignKey(Answer, on_delete=models.CASCADE)
     is_correct = models.BooleanField()
 
     class Meta:
         constraints = [
-            models.UniqueConstraint(fields=['placement_test', 'problem'], name='unique_student_answer_per_problem')
+            models.UniqueConstraint(fields=['test_result', 'problem'], name='unique_student_answer_per_problem')
         ]
 
     def __str__(self):
-        return f"{self.placement_test.student} - Problem {self.problem.id} ({'✓' if self.is_correct else '✗'})"
+        return f"{self.test_result.student.user.username} - Problem {self.problem.id} ({'✓' if self.is_correct else '✗'})"
 
 
+class ReadingStudentAnswer(models.Model):
+    """Student's selected answer for a reading problem"""
+    test_result = models.ForeignKey(TestResult, on_delete=models.CASCADE, related_name='reading_student_answers')
+    reading_problem = models.ForeignKey(ReadingProblem, on_delete=models.CASCADE, related_name='student_answers')
+    selected_answer = models.ForeignKey(ReadingAnswer, on_delete=models.CASCADE)
+    is_correct = models.BooleanField()
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=['test_result', 'reading_problem'],
+                                    name='unique_reading_answer_per_problem')
+        ]
+
+    def __str__(self):
+        return f"{self.test_result.student.user.username} - Reading Problem {self.reading_problem.id} ({'✓' if self.is_correct else '✗'})"
+
+
+class WritingStudentAnswer(models.Model):
+    """Student's writing answer"""
+    test_result = models.OneToOneField(TestResult, on_delete=models.CASCADE, related_name='writing_student_answer')
+    writing_problem = models.ForeignKey(WritingProblem, on_delete=models.CASCADE, related_name='student_answers')
+    writing_answer = models.TextField()
+    ai_score = models.PositiveIntegerField(
+        validators=[MinValueValidator(0), MaxValueValidator(100)],
+        null=True,
+        blank=True
+    )
+    ai_feedback = models.TextField(null=True, blank=True)
+
+    def __str__(self):
+        return f"Writing Answer for {self.test_result.student.user.username} - Score: {self.ai_score}"
+
+
+# Keep your Class, Enrollment, and Attendance models as is...
 class Class(models.Model):
     room = models.CharField(max_length=50, null=True, blank=True)
     teacher = models.ForeignKey(Teacher, on_delete=models.CASCADE, related_name='classes')
@@ -176,11 +219,10 @@ class Attendance(models.Model):
         constraints = [
             models.UniqueConstraint(fields=['enrollment', 'date'], name='unique_attendance_per_day')
         ]
-        ordering = ['-date']  # Most recent first
+        ordering = ['-date']
 
     @property
     def student_username(self):
-        """Helper property for admin search"""
         return self.enrollment.student.user.username
 
     def __str__(self):

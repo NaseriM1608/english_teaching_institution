@@ -1,0 +1,9 @@
+from django.urls import path
+from Institution.views import *
+
+urlpatterns = [
+    path('mc_problems/', display_mc_problems, name='display_mc_problems'),
+    path('submit_mc/<int:test_result_id>/', submit_mc_answers, name='submit_mc_answers'),
+    path('writing_problem/<int:test_result_id>/', display_writing_problem, name='display_writing_problem'),
+    path('submit_writing/<int:test_result_id/>', submit_writing_answer, name='submit_writing_answer'),
+]
