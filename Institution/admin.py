@@ -1,24 +1,32 @@
 from django.contrib import admin
-from .models import (
-    PlacementTest, MultipleChoiceProblem, Answer,
-    StudentAnswer, Class, Enrollment, Attendance,
-    ReadingAnswer, ReadingProblem,WritingProblem,
-    WritingStudentAnswer, TestResult
-)
+from .models import *
 
 class AnswerInline(admin.TabularInline):
     model = Answer
     extra = 4
+
+
+class ReadingProblemInline(admin.TabularInline):
+    model = ReadingProblem
+    extra = 4
+
 
 class ReadingAnswerInline(admin.TabularInline):
     model = ReadingAnswer
     extra = 4
 
 
+class McProblemInline(admin.TabularInline):
+    model = MultipleChoiceProblem
+    extra = 4
+
+
 @admin.register(PlacementTest)
 class PlacementTestAdmin(admin.ModelAdmin):
-    list_display = []
+    list_display = ['name', 'is_active']
     list_filter = ['created_at', 'is_active']
+    list_editable = ['is_active']
+    inlines = [McProblemInline]
 
 
 @admin.register(TestResult)
@@ -38,6 +46,12 @@ class MultipleChoiceProblemsAdmin(admin.ModelAdmin):
 class AnswersAdmin(admin.ModelAdmin):
     list_display = ['answer', 'problem', 'is_correct']
     list_filter = ['is_correct', 'problem']
+
+
+@admin.register(ReadingPassage)
+class ReadingPassageAdmin(admin.ModelAdmin):
+    list_display = ['passage']
+    inlines = [ReadingProblemInline]
 
 
 @admin.register(ReadingProblem)
@@ -64,6 +78,7 @@ class WritingStudentAnswerAdmin(admin.ModelAdmin):
 class ClassAdmin(admin.ModelAdmin):
     list_display = ['level', 'teacher', 'room', 'start_date', 'end_date', 'is_active', 'capacity']
     list_filter = ['level', 'is_active', 'teacher']
+    list_editable = ['is_active']
     search_fields = ['teacher__user__username']
 
 

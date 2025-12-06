@@ -3,6 +3,16 @@ from Accounts.models import Teacher, Student
 from django.core.validators import MaxValueValidator, MinValueValidator
 
 
+class PlacementTest(models.Model):
+    """Template for a placement test - reusable across all students"""
+    name = models.CharField(max_length=200)
+    created_at = models.DateTimeField(auto_now_add=True)
+    is_active = models.BooleanField(default=True)
+
+    def __str__(self):
+        return f"{self.name}"
+
+
 class TestResult(models.Model):
     """Records when a student takes a placement test"""
     student = models.OneToOneField(Student, on_delete=models.CASCADE, related_name='test_result')
@@ -12,6 +22,7 @@ class TestResult(models.Model):
     student_mc_score = models.FloatField(default=0)
     student_reading_score = models.FloatField(default=0)
     student_writing_score = models.FloatField(default=0)
+    student_listening_score = models.FloatField(default=0)
 
     def __str__(self):
         return f"{self.student.user.username} - {self.placement_test.name} ({self.test_date.date()})"
@@ -34,7 +45,7 @@ class TestResult(models.Model):
     @property
     def reading_count(self):
         """Number of Reading problems in this test"""
-        return self.placement_test.reading_problems.count()
+        return self.placement_test.reading_passage.reading_problems.count()
 
     @property
     def writing_score(self):
@@ -59,14 +70,6 @@ class TestResult(models.Model):
         return weighted
 
 
-class PlacementTest(models.Model):
-    """Template for a placement test - reusable across all students"""
-    name = models.CharField(max_length=200)
-    created_at = models.DateTimeField(auto_now_add=True)
-    is_active = models.BooleanField(default=True)
-
-    def __str__(self):
-        return f"{self.name}"
 
 
 class MultipleChoiceProblem(models.Model):
@@ -88,13 +91,17 @@ class Answer(models.Model):
         return f"Answer {self.id} ({'✓' if self.is_correct else '✗'})"
 
 
+class ReadingPassage(models.Model):
+    passage = models.TextField()
+    placement_test = models.OneToOneField(PlacementTest, on_delete=models.CASCADE, related_name='reading_passage')
 
-
+    def __str__(self):
+        return self.passage
 
 class ReadingProblem(models.Model):
     """Reading problems belong to a test template"""
-    problem = models.TextField()
-    placement_test = models.ForeignKey(PlacementTest, on_delete=models.CASCADE, related_name="reading_problems")
+    problem = models.CharField(max_length=200)
+    passage = models.ForeignKey(ReadingPassage, on_delete=models.CASCADE, related_name="reading_problems")
 
     def __str__(self):
         return f"Reading Problem {self.id}: {self.problem[:50]}..."
@@ -138,7 +145,7 @@ class StudentAnswer(models.Model):
 class ReadingStudentAnswer(models.Model):
     """Student's selected answer for a reading problem"""
     test_result = models.ForeignKey(TestResult, on_delete=models.CASCADE, related_name='reading_student_answers')
-    reading_problem = models.ForeignKey(ReadingProblem, on_delete=models.CASCADE, related_name='student_answers')
+    reading_problem = models.ForeignKey(ReadingProblem, on_delete=models.CASCADE, related_name='reading_student_answers')
     selected_answer = models.ForeignKey(ReadingAnswer, on_delete=models.CASCADE)
     is_correct = models.BooleanField()
 
@@ -166,6 +173,85 @@ class WritingStudentAnswer(models.Model):
 
     def __str__(self):
         return f"Writing Answer for {self.test_result.student.user.username} - Score: {self.ai_score}"
+
+
+class ListeningPassage(models.Model):
+    """
+    One audio file per PlacementTest.
+    """
+    placement_test = models.OneToOneField(
+        PlacementTest,
+        on_delete=models.CASCADE,
+        related_name='listening_passage'
+    )
+    audio_file = models.FileField(upload_to='listening_audio/')
+    title = models.CharField(max_length=200, blank=True, null=True)
+
+    def __str__(self):
+        return f"Listening for {self.placement_test.name}"
+
+
+class ListeningProblem(models.Model):
+    """
+    Questions related to the audio.
+    """
+    listening_passage = models.ForeignKey(
+        ListeningPassage,
+        on_delete=models.CASCADE,
+        related_name='listening_problems'
+    )
+    question = models.TextField()
+
+    def __str__(self):
+        return f"Listening Question {self.id}"
+
+
+class ListeningAnswer(models.Model):
+    """
+    Options for listening questions.
+    """
+    listening_problem = models.ForeignKey(
+        ListeningProblem,
+        on_delete=models.CASCADE,
+        related_name='answers'
+    )
+    answer = models.CharField(max_length=500)
+    is_correct = models.BooleanField(default=False)
+
+    def __str__(self):
+        return f"Answer {self.id} ({'✓' if self.is_correct else '✗'})"
+
+
+class ListeningStudentAnswer(models.Model):
+    """
+    Student's selected answer.
+    """
+    test_result = models.ForeignKey(
+        TestResult,
+        on_delete=models.CASCADE,
+        related_name='listening_student_answers'
+    )
+    listening_problem = models.ForeignKey(
+        ListeningProblem,
+        on_delete=models.CASCADE,
+        related_name='student_answers'
+    )
+    selected_answer = models.ForeignKey(
+        ListeningAnswer,
+        on_delete=models.CASCADE
+    )
+    is_correct = models.BooleanField()
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=['test_result', 'listening_problem'],
+                name='unique_listening_answer_per_problem'
+            )
+        ]
+
+    def __str__(self):
+        return f"{self.test_result.student.user.username} - Listening Q{self.listening_problem.id}"
 
 
 # Keep your Class, Enrollment, and Attendance models as is...

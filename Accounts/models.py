@@ -34,7 +34,8 @@ class Teacher(models.Model):
     ]
     user = models.OneToOneField(User, on_delete=models.CASCADE, related_name='teacher_profile')
     hourly_rate = models.FloatField(default=0)
-    #national_code = models.CharField(max_length=10, unique=True)
+    national_code = models.CharField(max_length=10, unique=True)
+    card_number = models.CharField(max_length=16, null=True, blank=True)
     status = models.CharField(default=False, choices=APPLICATION_CHOICES, null=True, blank=True, max_length=1)
     resume = models.FileField(upload_to='resumes/')
 

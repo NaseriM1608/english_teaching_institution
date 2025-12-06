@@ -4,7 +4,8 @@ from django.shortcuts import render, get_object_or_404, redirect
 from django.contrib.auth.decorators import login_required
 
 from Accounts.models import User
-from Institution.models import MultipleChoiceProblem, PlacementTest, TestResult, Answer, StudentAnswer
+from Institution.models import MultipleChoiceProblem, PlacementTest, TestResult, Answer, StudentAnswer, \
+    ReadingStudentAnswer, ReadingAnswer
 import random
 
 # Create your views here.
@@ -71,7 +72,7 @@ def submit_mc_answers(request, test_result_id):
 
     test_result.student_mc_score = test_result.mc_score
     test_result.save()
-    redirect('display_writing_problem', test_result_id)
+    return redirect('display_reading_problems', test_result_id=test_result_id)
 
 
 @login_required(login_url='accounts:login')
@@ -98,10 +99,47 @@ def submit_writing_answer(request, test_result_id):
     if request.method != 'POST':
         return HttpResponse('Invalid request.')
 
-    test_result = get_object_or_404(TestResult, test_result_id)
+    test_result = get_object_or_404(TestResult, id=test_result_id)
 
 
 @login_required(login_url='accounts:login')
 def display_reading_problems(request, test_result_id):
-    test_result = get_object_or_404(TestResult, test_result_id)
+    user = request.user
+    if user.user_type !='S':
+        raise PermissionDenied("Permission Denied")
+    test_result = get_object_or_404(TestResult, id=test_result_id)
+    passage = test_result.placement_test.reading_passage
+    return render(
+        request,
+        'reading_problems.html',
+        {
+            'passage': passage,
+            'test_result': test_result
+        }
+    )
 
+
+@login_required(login_url='accounts:login')
+def submit_reading_answers(request, test_result_id):
+    if request.method != 'POST':
+        return HttpResponse('Invalid request.')
+
+    test_result = get_object_or_404(TestResult, id=test_result_id)
+    placement_test = test_result.placement_test
+    problems = placement_test.reading_passage.reading_problems.all()
+    for problem in problems:
+        selected_answer_id = request.POST.get(f"problem_{problem.id}")
+        if not selected_answer_id:
+            continue
+        selected = ReadingAnswer.objects.get(id=selected_answer_id)
+
+        ReadingStudentAnswer.objects.create(
+            test_result=test_result,
+            reading_problem=problem,
+            selected_answer=selected,
+            is_correct=selected.is_correct
+        )
+
+    test_result.student_reading_score = test_result.reading_score
+    test_result.save()
+    return HttpResponse(test_result.student_reading_score)

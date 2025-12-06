@@ -5,5 +5,7 @@ urlpatterns = [
     path('mc_problems/', display_mc_problems, name='display_mc_problems'),
     path('submit_mc/<int:test_result_id>/', submit_mc_answers, name='submit_mc_answers'),
     path('writing_problem/<int:test_result_id>/', display_writing_problem, name='display_writing_problem'),
-    path('submit_writing/<int:test_result_id/>', submit_writing_answer, name='submit_writing_answer'),
+    path('submit_writing/<int:test_result_id>/', submit_writing_answer, name='submit_writing_answer'),
+    path('reading_problems/<int:test_result_id>/', display_reading_problems, name='display_reading_problems'),
+    path('reading_answers/<int:test_result_id>/', submit_reading_answers, name='submit_reading_answers'),
 ]
