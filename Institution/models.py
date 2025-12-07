@@ -56,6 +56,14 @@ class TestResult(models.Model):
         except WritingStudentAnswer.DoesNotExist:
             return 0
 
+    @property
+    def listening_score(self):
+        return self.listening_student_answers.filter(is_correct=True).count()
+
+    @property
+    def listening_count(self):
+        return self.placement_test.listening_passage.listening_problems.count()
+
     def calculate_weighted_score(self):
         """
         Normalize each component to 0..100, then apply weights:
@@ -68,8 +76,6 @@ class TestResult(models.Model):
 
         weighted = (writing_pct * 0.40) + (reading_pct * 0.35) + (mc_pct * 0.25)
         return weighted
-
-
 
 
 class MultipleChoiceProblem(models.Model):
@@ -200,7 +206,7 @@ class ListeningProblem(models.Model):
         on_delete=models.CASCADE,
         related_name='listening_problems'
     )
-    question = models.TextField()
+    problem = models.CharField(max_length=100)
 
     def __str__(self):
         return f"Listening Question {self.id}"
@@ -254,7 +260,6 @@ class ListeningStudentAnswer(models.Model):
         return f"{self.test_result.student.user.username} - Listening Q{self.listening_problem.id}"
 
 
-# Keep your Class, Enrollment, and Attendance models as is...
 class Class(models.Model):
     room = models.CharField(max_length=50, null=True, blank=True)
     teacher = models.ForeignKey(Teacher, on_delete=models.CASCADE, related_name='classes')
@@ -278,7 +283,7 @@ class Class(models.Model):
 class Enrollment(models.Model):
     student = models.ForeignKey(Student, on_delete=models.CASCADE, related_name='enrollments')
     classroom = models.ForeignKey(Class, on_delete=models.CASCADE, related_name='enrollments')
-    score = models.PositiveIntegerField(null=True, blank=True)
+    score = models.PositiveIntegerField(default = 0, null=True, blank=True)
 
     class Meta:
         constraints = [

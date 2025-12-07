@@ -74,6 +74,30 @@ class WritingStudentAnswerAdmin(admin.ModelAdmin):
     search_fields = ['problem__placement_test__student__user__username']
 
 
+@admin.register(ListeningPassage)
+class ListeningPassageAdmin(admin.ModelAdmin):
+    list_display = ['id', 'title']
+    search_fields = ['title']
+
+
+@admin.register(ListeningProblem)
+class ListeningProblemAdmin(admin.ModelAdmin):
+    list_display = ['id', 'problem']
+    list_filter = ['problem']
+    search_fields = ['problem']
+
+
+@admin.register(ListeningAnswer)
+class ListeningAnswerAdmin(admin.ModelAdmin):
+    list_display = ['id', 'answer', 'is_correct']
+    search_fields = ['answer']
+
+
+@admin.register(ListeningStudentAnswer)
+class ListeningStudentAnswerAdmin(admin.ModelAdmin):
+    list_display = ['selected_answer', 'is_correct']
+    list_filter = ['is_correct']
+
 @admin.register(Class)
 class ClassAdmin(admin.ModelAdmin):
     list_display = ['level', 'teacher', 'room', 'start_date', 'end_date', 'is_active', 'capacity']

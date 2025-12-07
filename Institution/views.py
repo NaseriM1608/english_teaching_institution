@@ -4,8 +4,7 @@ from django.shortcuts import render, get_object_or_404, redirect
 from django.contrib.auth.decorators import login_required
 
 from Accounts.models import User
-from Institution.models import MultipleChoiceProblem, PlacementTest, TestResult, Answer, StudentAnswer, \
-    ReadingStudentAnswer, ReadingAnswer
+from Institution.models import *
 import random
 
 # Create your views here.
@@ -143,3 +142,71 @@ def submit_reading_answers(request, test_result_id):
     test_result.student_reading_score = test_result.reading_score
     test_result.save()
     return HttpResponse(test_result.student_reading_score)
+
+@login_required(login_url='accounts:login')
+def display_listening_problems(request, test_result_id):
+    user = request.user
+    if user.user_type != 'S':
+        raise PermissionDenied("Permission Denied")
+    test_result = get_object_or_404(TestResult, id=test_result_id)
+    passage = test_result.placement_test.listening_passage
+    return render(
+        request,
+        'listening_problems.html',
+        {
+            'passage': passage,
+            'test_result': test_result
+        }
+    )
+
+
+@login_required(login_url='accounts:login')
+def submit_listening_answers(request, test_result_id):
+    if request.method != 'POST':
+        return HttpResponse('Invalid request.')
+    test_result = get_object_or_404(TestResult, id=test_result_id)
+    problems = test_result.placement_test.listening_passage.listening_problems.all()
+    for problem in problems:
+        selected_answer_id = request.POST.get(f'problem_{problem.id}')
+        if not selected_answer_id:
+            continue
+        selected = ListeningAnswer.objects.get(id=selected_answer_id)
+
+        ListeningStudentAnswer.objects.create(
+            test_result=test_result,
+            listening_problem=problem,
+            selected_answer=selected,
+            is_correct=selected.is_correct
+        )
+    test_result.student_listening_score = test_result.listening_score
+
+
+@login_required(login_url='accounts:login')
+def student_dashboard(request):
+    user = request.user
+    if user.user_type != 'S':
+        raise PermissionDenied('Permission Denied')
+
+    student = user.student_profile
+    classroom = student.classroom
+
+    enrollment = student.enrollments.filter(classroom=classroom).first()
+
+    attendance_records = []
+    if enrollment:
+        attendance_records = enrollment.attendance_records.all()
+
+    return render(
+        request,
+        'student_dashboard.html',
+        {
+            'student': student,
+            'classroom': classroom,
+            'enrollment': enrollment,
+            'attendance_records': attendance_records
+        }
+    )
+
+
+@login_required(login_url='accounts:login')
+

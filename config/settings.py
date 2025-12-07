@@ -39,7 +39,6 @@ INSTALLED_APPS = [
     'django.contrib.staticfiles',
     'Accounts',
     'Institution',
-    'nested_admin',
 ]
 
 AUTH_USER_MODEL = 'Accounts.User'
