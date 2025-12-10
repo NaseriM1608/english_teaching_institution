@@ -1,9 +1,11 @@
+from datetime import datetime, date
+
 from django.core.exceptions import PermissionDenied
-from django.http import HttpResponse
+from django.http import HttpResponse, Http404
 from django.shortcuts import render, get_object_or_404, redirect
 from django.contrib.auth.decorators import login_required
 
-from Accounts.models import User
+
 from Institution.models import *
 import random
 
@@ -209,4 +211,111 @@ def student_dashboard(request):
 
 
 @login_required(login_url='accounts:login')
+def teacher_dashboard(request):
+    user = request.user
+    if user.user_type != 'T':
+        raise PermissionDenied("Permission Denied")
 
+    teacher = user.teacher_profile
+    classes = Class.objects.filter(teacher=teacher)
+    enrollments = Enrollment.objects.filter(classroom__in=classes).select_related(
+        'student', 'classroom'
+    )
+
+    return render(
+        request,
+        'teacher_dashboard.html',
+        {
+            'teacher': teacher,
+            'classes': classes,
+            'enrollments': enrollments
+        }
+    )
+
+
+@login_required(login_url='accounts:login')
+def update_student_score(request, enrollment_id):
+    user = request.user
+    if user.user_type != 'T':
+        raise PermissionDenied("Permission denied")
+
+    teacher = user.teacher_profile
+    enrollment = get_object_or_404(Enrollment, id=enrollment_id)
+
+    # Permission check
+    if enrollment.classroom.teacher_id != teacher.id:
+        raise PermissionDenied("You are not the teacher of this class.")
+
+    if request.method == 'POST':
+        try:
+            listening_score = int(request.POST.get('listening_score'))
+            reading_score = int(request.POST.get('reading_score'))
+            writing_score = int(request.POST.get('writing_score'))
+            mc_score = int(request.POST.get('mc_score'))
+        except (TypeError, ValueError):
+            request.session['score_error'] = "Invalid score."
+            return redirect('teacher_dashboard')
+
+        enrollment.grade.listening_grade = listening_score
+        enrollment.grade.reading_grade = reading_score
+        enrollment.grade.writing_grade = writing_score
+        enrollment.grade.mc_grade = mc_score
+        enrollment.save()
+
+        return redirect('teacher_dashboard')
+
+    # No GET allowed — this view should only receive POST
+    raise Http404("Invalid request")
+
+
+@login_required(login_url='accounts:login')
+def take_attendance(request, class_id):
+    user = request.user
+    if user.user_type != 'T':
+        raise PermissionDenied("Permission Denied")
+
+    teacher = user.teacher_profile
+
+    classroom = get_object_or_404(Class, id=class_id, teacher=teacher)
+
+    enrollments = Enrollment.objects.filter(classroom=classroom)
+
+    selected_date = request.GET.get('date')
+    if selected_date:
+        date_obj = datetime.strptime(selected_date, "%Y-%m-%d").date()
+    else:
+        date_obj = date.today()
+
+    if request.method == "POST":
+        for enrollment in enrollments:
+            field_name = f"attendance_{enrollment.id}"
+            status = request.POST.get(field_name, "A")
+
+            # Create or update
+            Attendance.objects.update_or_create(
+                enrollment=enrollment,
+                date=date_obj,
+                defaults={
+                    "status": status,
+                    "marked_by": teacher
+                }
+            )
+
+        return redirect("teacher_dashboard")
+
+    # GET request → load existing attendance for the date
+    attendance_map = {
+        a.enrollment_id: a.status
+        for a in Attendance.objects.filter(enrollment__in=enrollments, date=date_obj)
+    }
+
+    return render(
+        request,
+        "take_attendance.html",
+        {
+            "classroom": classroom,
+            "enrollments": enrollments,
+            "date": date_obj,
+            "attendance_map": attendance_map
+        }
+    )

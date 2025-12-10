@@ -108,7 +108,7 @@ class ClassAdmin(admin.ModelAdmin):
 
 @admin.register(Enrollment)
 class EnrollmentAdmin(admin.ModelAdmin):
-    list_display = ['student', 'classroom', 'score']
+    list_display = ['student', 'classroom']
     list_filter = ['classroom']
     search_fields = ['student__user__username', 'classroom__level']
 

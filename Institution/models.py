@@ -260,6 +260,309 @@ class ListeningStudentAnswer(models.Model):
         return f"{self.test_result.student.user.username} - Listening Q{self.listening_problem.id}"
 
 
+class Exam(models.Model):
+    """Template for midterm/final exams - reusable across classes"""
+    EXAM_TYPE_CHOICES = [
+        ('MIDTERM', 'Midterm Exam'),
+        ('FINAL', 'Final Exam'),
+    ]
+
+    name = models.CharField(max_length=200)
+    exam_type = models.CharField(max_length=10, choices=EXAM_TYPE_CHOICES)
+    level = models.CharField(max_length=10)  # A1, A2, B1, B2, C1
+    created_at = models.DateTimeField(auto_now_add=True)
+    is_active = models.BooleanField(default=True)
+    time_limit = models.PositiveIntegerField(null=True, blank=True)  # in minutes
+
+    def __str__(self):
+        return f"{self.name} - {self.level}"
+
+
+class ExamResult(models.Model):
+    """Records when a student takes a midterm or final"""
+    enrollment = models.ForeignKey(Enrollment, on_delete=models.CASCADE, related_name='exam_results')
+    exam = models.ForeignKey(Exam, on_delete=models.CASCADE, related_name='results')
+    exam_date = models.DateTimeField(auto_now_add=True)
+
+    # Normalized scores (0-100)
+    student_mc_score = models.FloatField(default=0)
+    student_reading_score = models.FloatField(default=0)
+    student_writing_score = models.FloatField(default=0)
+    student_listening_score = models.FloatField(default=0)
+
+    # Final grade (average of 4 skills)
+    total_score = models.FloatField(null=True, blank=True)
+
+    # Grading status
+    is_graded = models.BooleanField(default=False)
+    graded_by = models.ForeignKey(Teacher, on_delete=models.SET_NULL, null=True, blank=True)
+    graded_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=['enrollment', 'exam'],
+                name='unique_student_exam'
+            )
+        ]
+
+    def __str__(self):
+        return f"{self.enrollment.student.user.username} - {self.exam.name}"
+
+    # Properties for counting correct answers (like your placement test)
+    @property
+    def mc_score(self):
+        """Count of correct MC answers"""
+        return self.mc_student_answers.filter(is_correct=True).count()
+
+    @property
+    def mc_count(self):
+        """Number of MC problems in this exam"""
+        return self.exam.mc_problems.count()
+
+    @property
+    def reading_score(self):
+        """Count of correct Reading answers"""
+        return self.reading_student_answers.filter(is_correct=True).count()
+
+    @property
+    def reading_count(self):
+        """Number of Reading problems in this exam"""
+        return self.exam.reading_passage.reading_problems.count()
+
+    @property
+    def writing_score(self):
+        """Return AI score for the writing answer (0..100)"""
+        try:
+            ws = self.writing_student_answer
+            return ws.ai_score
+        except WritingStudentAnswer.DoesNotExist:
+            return 0
+
+    @property
+    def listening_score(self):
+        return self.listening_student_answers.filter(is_correct=True).count()
+
+    @property
+    def listening_count(self):
+        return self.exam.listening_passage.listening_problems.count()
+
+    def finalize_exam(self):
+        """Calculate and store scores after exam submission"""
+        # Calculate normalized percentages
+        self.student_mc_score = (self.mc_score / self.mc_count * 100) if self.mc_count > 0 else 0
+        self.student_reading_score = (self.reading_score / self.reading_count * 100) if self.reading_count > 0 else 0
+        self.student_listening_score = (
+                    self.listening_score / self.listening_count * 100) if self.listening_count > 0 else 0
+        # student_writing_score is set by AI grading
+
+        # Calculate total (average of 4 skills)
+        scores = [
+            self.student_mc_score,
+            self.student_reading_score,
+            self.student_writing_score,
+            self.student_listening_score
+        ]
+        self.total_score = sum(scores) / len(scores)
+        self.is_graded = True
+        self.save()
+
+
+# ==============================================
+# MC PROBLEMS (Same structure as placement test)
+# ==============================================
+
+class ExamMCProblem(models.Model):
+    """MC problems for exams"""
+    problem = models.CharField(max_length=500)
+    exam = models.ForeignKey(Exam, on_delete=models.CASCADE, related_name='mc_problems')
+    order = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        ordering = ['order']
+
+    def __str__(self):
+        return f"MC Problem {self.id}: {self.problem[:50]}..."
+
+
+class ExamMCAnswer(models.Model):
+    """Possible answers for MC problems"""
+    answer = models.CharField(max_length=500)
+    problem = models.ForeignKey(ExamMCProblem, on_delete=models.CASCADE, related_name='answers')
+    is_correct = models.BooleanField(default=False)
+    order = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        ordering = ['order']
+
+    def __str__(self):
+        return f"Answer {self.id} ({'✓' if self.is_correct else '✗'})"
+
+
+class ExamMCStudentAnswer(models.Model):
+    """Student's selected answer for an MC problem"""
+    exam_result = models.ForeignKey(ExamResult, on_delete=models.CASCADE, related_name='mc_student_answers')
+    problem = models.ForeignKey(ExamMCProblem, on_delete=models.CASCADE, related_name='student_answers')
+    selected_answer = models.ForeignKey(ExamMCAnswer, on_delete=models.CASCADE)
+    is_correct = models.BooleanField()
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=['exam_result', 'problem'],
+                name='unique_exam_mc_answer_per_problem'
+            )
+        ]
+
+    def __str__(self):
+        return f"{self.exam_result.enrollment.student.user.username} - Problem {self.problem.id} ({'✓' if self.is_correct else '✗'})"
+
+
+# ==============================================
+# READING (Same structure as placement test)
+# ==============================================
+
+class ExamReadingPassage(models.Model):
+    passage = models.TextField()
+    exam = models.OneToOneField(Exam, on_delete=models.CASCADE, related_name='reading_passage')
+
+    def __str__(self):
+        return f"Reading Passage for {self.exam.name}"
+
+
+class ExamReadingProblem(models.Model):
+    """Reading problems for exams"""
+    problem = models.CharField(max_length=200)
+    passage = models.ForeignKey(ExamReadingPassage, on_delete=models.CASCADE, related_name="reading_problems")
+    order = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        ordering = ['order']
+
+    def __str__(self):
+        return f"Reading Problem {self.id}: {self.problem[:50]}..."
+
+
+class ExamReadingAnswer(models.Model):
+    """Possible answers for reading problems"""
+    answer = models.CharField(max_length=500)
+    reading_problem = models.ForeignKey(ExamReadingProblem, on_delete=models.CASCADE, related_name='answers')
+    is_correct = models.BooleanField(default=False)
+    order = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        ordering = ['order']
+
+    def __str__(self):
+        return f"Answer {self.id} ({'✓' if self.is_correct else '✗'})"
+
+
+class ExamReadingStudentAnswer(models.Model):
+    """Student's selected answer for a reading problem"""
+    exam_result = models.ForeignKey(ExamResult, on_delete=models.CASCADE, related_name='reading_student_answers')
+    reading_problem = models.ForeignKey(ExamReadingProblem, on_delete=models.CASCADE, related_name='student_answers')
+    selected_answer = models.ForeignKey(ExamReadingAnswer, on_delete=models.CASCADE)
+    is_correct = models.BooleanField()
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=['exam_result', 'reading_problem'],
+                name='unique_exam_reading_answer_per_problem'
+            )
+        ]
+
+    def __str__(self):
+        return f"{self.exam_result.enrollment.student.user.username} - Reading Problem {self.reading_problem.id} ({'✓' if self.is_correct else '✗'})"
+
+
+# ==============================================
+# WRITING (Same structure as placement test)
+# ==============================================
+
+class ExamWritingProblem(models.Model):
+    """Writing prompt for exams"""
+    problem = models.TextField()
+    exam = models.OneToOneField(Exam, on_delete=models.CASCADE, related_name='writing_problem')
+
+    def __str__(self):
+        return f"Writing Problem for {self.exam.name}: {self.problem[:50]}..."
+
+
+class ExamWritingStudentAnswer(models.Model):
+    """Student's writing answer for exams"""
+    exam_result = models.OneToOneField(ExamResult, on_delete=models.CASCADE, related_name='writing_student_answer')
+    writing_problem = models.ForeignKey(ExamWritingProblem, on_delete=models.CASCADE, related_name='student_answers')
+    writing_answer = models.TextField()
+    ai_score = models.PositiveIntegerField(
+        validators=[MinValueValidator(0), MaxValueValidator(100)],
+        null=True,
+        blank=True
+    )
+    ai_feedback = models.TextField(null=True, blank=True)
+
+    def __str__(self):
+        return f"Writing Answer for {self.exam_result.enrollment.student.user.username} - Score: {self.ai_score}"
+
+
+class ExamListeningPassage(models.Model):
+    """Audio file for exam"""
+    exam = models.OneToOneField(Exam, on_delete=models.CASCADE, related_name='listening_passage')
+    audio_file = models.FileField(upload_to='exam_listening_audio/')
+    title = models.CharField(max_length=200, blank=True, null=True)
+
+    def __str__(self):
+        return f"Listening for {self.exam.name}"
+
+
+class ExamListeningProblem(models.Model):
+    """Questions related to the audio"""
+    listening_passage = models.ForeignKey(ExamListeningPassage, on_delete=models.CASCADE,
+                                          related_name='listening_problems')
+    problem = models.CharField(max_length=100)
+    order = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        ordering = ['order']
+
+    def __str__(self):
+        return f"Listening Question {self.id}"
+
+
+class ExamListeningAnswer(models.Model):
+    """Options for listening questions"""
+    listening_problem = models.ForeignKey(ExamListeningProblem, on_delete=models.CASCADE, related_name='answers')
+    answer = models.CharField(max_length=500)
+    is_correct = models.BooleanField(default=False)
+    order = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        ordering = ['order']
+
+    def __str__(self):
+        return f"Answer {self.id} ({'✓' if self.is_correct else '✗'})"
+
+
+class ExamListeningStudentAnswer(models.Model):
+    """Student's selected answer for listening"""
+    exam_result = models.ForeignKey(ExamResult, on_delete=models.CASCADE, related_name='listening_student_answers')
+    listening_problem = models.ForeignKey(ExamListeningProblem, on_delete=models.CASCADE,
+                                          related_name='student_answers')
+    selected_answer = models.ForeignKey(ExamListeningAnswer, on_delete=models.CASCADE)
+    is_correct = models.BooleanField()
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=['exam_result', 'listening_problem'],
+                name='unique_exam_listening_answer_per_problem'
+            )
+        ]
+
+    def __str__(self):
+        return f"{self.exam_result.enrollment.student.user.username} - Listening Q{self.listening_problem.id} ({'✓' if self.is_correct else '✗'})"
+
+
 class Class(models.Model):
     room = models.CharField(max_length=50, null=True, blank=True)
     teacher = models.ForeignKey(Teacher, on_delete=models.CASCADE, related_name='classes')
@@ -283,7 +586,6 @@ class Class(models.Model):
 class Enrollment(models.Model):
     student = models.ForeignKey(Student, on_delete=models.CASCADE, related_name='enrollments')
     classroom = models.ForeignKey(Class, on_delete=models.CASCADE, related_name='enrollments')
-    score = models.PositiveIntegerField(default = 0, null=True, blank=True)
 
     class Meta:
         constraints = [
@@ -292,6 +594,14 @@ class Enrollment(models.Model):
 
     def __str__(self):
         return f"{self.student.user.username} - {self.classroom.level}"
+
+
+class Grade(models.Model):
+    enrollment = models.OneToOneField(Enrollment, on_delete=models.CASCADE, related_name='grade')
+    listening_grade = models.PositiveIntegerField(validators=[MinValueValidator(0), MaxValueValidator(100)])
+    writing_grade = models.PositiveIntegerField(validators=[MinValueValidator(0), MaxValueValidator(100)])
+    reading_grade = models.PositiveIntegerField(validators=[MinValueValidator(0), MaxValueValidator(100)])
+    mc_grade = models.PositiveIntegerField(validators=[MinValueValidator(0), MaxValueValidator(100)])
 
 
 class Attendance(models.Model):
