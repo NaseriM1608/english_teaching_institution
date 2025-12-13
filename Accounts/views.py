@@ -1,9 +1,9 @@
 from django.core.exceptions import PermissionDenied
-from django.http import HttpResponse
+from django.http import HttpResponse, Http404
 from django.shortcuts import render, redirect
 from django.contrib.auth import authenticate, login as dj_login, logout as dj_logout
-from .models import User
-from .forms import TeacherForm, StudentSignupForm
+from .models import User, Student, RequestTeaching
+from .forms import StudentSignupForm, RequestTeachingForm
 from django.contrib.auth.decorators import login_required
 
 
@@ -18,9 +18,10 @@ def login(request):
             dj_login(request, user)
             if user.is_staff:
                 return redirect('admin')
-            if user.user_type =='S':
+            if user.user_type =='S' and user.is_active:
                 return HttpResponse('logged in')
-            return redirect('teacher_dashboard')
+            if user.user_type == 'T' and user.is_active:
+                return HttpResponse('institution:teacher_dashboard')
         else:
             return render(request, 'login.html', {'error': 'نام کاربری با رمز عبور اشتباه است.'})
 
@@ -49,34 +50,26 @@ def sign_up_student(request):
 
 
 @login_required(login_url='login')
-def sign_up_teacher(request):
-    user = request.user
-    if request.method == "POST":
-        form = TeacherForm(request.POST, request.FILES)
+def request_teaching(request):
+    try:
+        student_profile = request.user.student_profile
+    except Student.DoesNotExist:
+        return Http404
+
+    # Check if a request already exists
+    existing_request = RequestTeaching.objects.filter(student=student_profile).first()
+    if existing_request:
+        return render(request, 'request_teaching/status.html', {'request': existing_request})
+
+    if request.method == 'POST':
+        form = RequestTeachingForm(request.POST, request.FILES)
         if form.is_valid():
-            form.instance.user = request.user
-            form.save()
-            return HttpResponse('teacher_success')
-        else:
-            return render(request, 'teacher_sign_up.html', {'form': form})
+            req = form.save(commit=False)
+            req.student = student_profile
+            req.save()
+            return HttpResponse('request_teaching_status')  # Redirect to a page showing the request status
     else:
-        form = TeacherForm()
-        return render(request, 'teacher_sign_up.html', {'form': form, 'user': user})
+        form = RequestTeachingForm()
 
-
-@login_required(login_url='login')
-def student_dashboard(request):
-    user = request.user
-    if user.user_type != 'S':
-        raise PermissionDenied('Permission Denied')
-    return render(request, 'student_dashboard.html')
-
-
-@login_required(login_url='login')
-def teacher_dashboard(request):
-    user = request.user
-    if user.user_type != 'T':
-        raise PermissionDenied('Permission Denied')
-    return render(request, 'teacher_dashboard.html')
-
+    return render(request, 'teacher_sign_up.html', {'form': form})
 

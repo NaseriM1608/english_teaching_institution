@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <title>داشبورد شریک</title>
+    <style>
+        body {
+            font-family: sans-serif;
+            background-color: #f2f2f2;
+            margin: 0;
+            padding: 0;
+        }
+        .container {
+            max-width: 600px;
+            margin: 50px auto;
+            background: #fff;
+            padding: 25px;
+            border-radius: 8px;
+            box-shadow: 0 0 8px rgba(0,0,0,0.1);
+        }
+        h1 {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        p {
+            font-size: 16px;
+        }
+        a.button {
+            display: block;
+            margin: 20px auto;
+            padding: 12px;
+            background-color: #2196F3;
+            color: white;
+            text-decoration: none;
+            border-radius: 5px;
+            text-align: center;
+        }
+        a.button:hover {
+            background-color: #1976D2;
+        }
+        .partner-info {
+            margin-top: 15px;
+            padding: 15px;
+            background-color: #f5f5f5;
+            border-radius: 5px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="partner-info">
+            <p><strong>نام شریک:</strong> {{ partner.student2.user.first_name }} {{ partner.student2.user.last_name }}</p>
+            <p><strong>سطح:</strong> {{ partner.level }}</p>
+        </div>
+
+        <a class="button" href="{{ partner.meeting_link }}" target="_blank">
+            پیوستن به جلسه
+        </a>
+
+        <p>لطفاً در زمان مشخص شده به جلسه بپیوندید.</p>
+    </div>
+</body>
+</html>

@@ -1,7 +1,7 @@
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin
 from django.contrib.auth.forms import UserCreationForm
-from .models import Teacher, Student, User
+from .models import Teacher, Student, User, RequestTeaching, approve_student_as_teacher
 
 
 # Register your models here.
@@ -95,9 +95,30 @@ class TeacherAdmin(admin.ModelAdmin):
     date_joined.short_description = 'Date Joined'
 
 
+@admin.register(RequestTeaching)
+class RequestTeachingAdmin(admin.ModelAdmin):
+    list_display = ['student', 'status', 'request_date']
+    list_filter = ['status', 'request_date']
+    readonly_fields = ['request_date']
+
+    def save_model(self, request, obj, form, change):
+        previous_status = None
+        if obj.pk:
+            previous_status = (
+                RequestTeaching.objects
+                .filter(pk=obj.pk)
+                .values_list('status', flat=True)
+                .first()
+            )
+
+        super().save_model(request, obj, form, change)
+
+        if obj.status == 'A' and previous_status != 'A':
+            approve_student_as_teacher(obj)
+
 @admin.register(Student)
 class StudentAdmin(admin.ModelAdmin):
-    list_display = ['first_name', 'last_name', 'email', 'current_level', 'classroom', 'partner_name']
+    list_display = ['first_name', 'last_name', 'email', 'current_level', 'classroom']
     list_filter = ['current_level', 'user__date_joined']
     search_fields = ['user__first_name', 'user__last_name', 'classroom__room']
 
@@ -121,9 +142,3 @@ class StudentAdmin(admin.ModelAdmin):
 
     date_joined.short_description = 'Date Joined'
 
-    def partner_name(self, obj):
-        if not obj.partner:
-            return "—"
-        return f"{obj.partner.user.first_name} {obj.partner.user.last_name}"
-
-    partner_name.short_description = 'Partner'

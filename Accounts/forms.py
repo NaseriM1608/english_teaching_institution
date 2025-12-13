@@ -9,41 +9,13 @@ phone_regex = RegexValidator(
     code='invalid_format'
 )
 
-class TeacherForm(forms.ModelForm):
-    # Include related User fields manually
-    first_name = forms.CharField(max_length=150)
-    last_name = forms.CharField(max_length=150)
-    username = forms.CharField(max_length=11, validators=[phone_regex])
-    email = forms.EmailField()
+from django import forms
+from .models import RequestTeaching
 
+class RequestTeachingForm(forms.ModelForm):
     class Meta:
-        model = Teacher
-        fields = ['resume']  # Teacher-specific fields
-
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-
-        user = getattr(self.instance, "user", None)
-        if user:
-            self.fields['first_name'].initial = user.first_name
-            self.fields['last_name'].initial = user.last_name
-            self.fields['username'].initial = user.username
-            self.fields['email'].initial = user.email
-
-
-    def save(self, commit=True):
-        teacher = super().save(commit=False)
-        # Save User fields
-        user = teacher.user
-        user.first_name = self.cleaned_data['first_name']
-        user.last_name = self.cleaned_data['last_name']
-        user.username = self.cleaned_data['username']
-        user.email = self.cleaned_data['email']
-        if commit:
-            user.save()
-            teacher.save()
-        return teacher
-
+        model = RequestTeaching
+        fields = ['resume']
 
 class StudentSignupForm(forms.ModelForm):
     first_name = forms.CharField(max_length=150, label='نام')

@@ -1,3 +1,4 @@
+from django.core.exceptions import ValidationError
 from django.db import models
 from Accounts.models import Teacher, Student
 from django.core.validators import MaxValueValidator, MinValueValidator
@@ -8,6 +9,7 @@ class PlacementTest(models.Model):
     name = models.CharField(max_length=200)
     created_at = models.DateTimeField(auto_now_add=True)
     is_active = models.BooleanField(default=True)
+    duration_minutes = models.PositiveIntegerField(default=70)
 
     def __str__(self):
         return f"{self.name}"
@@ -126,7 +128,7 @@ class ReadingAnswer(models.Model):
 class WritingProblem(models.Model):
     """Writing prompt belongs to a test template"""
     problem = models.TextField()
-    placement_test = models.OneToOneField(PlacementTest, on_delete=models.CASCADE, related_name='writing_problem')
+    placement_test = models.ForeignKey(PlacementTest, on_delete=models.CASCADE, related_name='writing_problems')
 
     def __str__(self):
         return f"Writing Problem {self.id}: {self.problem[:50]}..."
@@ -167,15 +169,19 @@ class ReadingStudentAnswer(models.Model):
 
 class WritingStudentAnswer(models.Model):
     """Student's writing answer"""
-    test_result = models.OneToOneField(TestResult, on_delete=models.CASCADE, related_name='writing_student_answer')
+    test_result = models.ForeignKey(TestResult, on_delete=models.CASCADE, related_name='writing_student_answers')
     writing_problem = models.ForeignKey(WritingProblem, on_delete=models.CASCADE, related_name='student_answers')
-    writing_answer = models.TextField()
+    writing_answer = models.TextField(null=True, blank=True)
     ai_score = models.PositiveIntegerField(
         validators=[MinValueValidator(0), MaxValueValidator(100)],
-        null=True,
-        blank=True
+        default=0
     )
     ai_feedback = models.TextField(null=True, blank=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=['test_result', 'writing_problem'], name='unique_writing_answer_per_problem')
+        ]
 
     def __str__(self):
         return f"Writing Answer for {self.test_result.student.user.username} - Score: {self.ai_score}"
@@ -260,22 +266,73 @@ class ListeningStudentAnswer(models.Model):
         return f"{self.test_result.student.user.username} - Listening Q{self.listening_problem.id}"
 
 
-class Exam(models.Model):
-    """Template for midterm/final exams - reusable across classes"""
-    EXAM_TYPE_CHOICES = [
-        ('MIDTERM', 'Midterm Exam'),
-        ('FINAL', 'Final Exam'),
-    ]
-
-    name = models.CharField(max_length=200)
-    exam_type = models.CharField(max_length=10, choices=EXAM_TYPE_CHOICES)
-    level = models.CharField(max_length=10)  # A1, A2, B1, B2, C1
-    created_at = models.DateTimeField(auto_now_add=True)
+class Class(models.Model):
+    room = models.CharField(max_length=50, null=True, blank=True)
+    teacher = models.ForeignKey(Teacher, on_delete=models.CASCADE, related_name='classes')
+    start_date = models.DateTimeField()
+    end_date = models.DateTimeField()
+    exam_date = models.DateTimeField()
+    schedule = models.CharField(null=True, blank=True, max_length=100)
+    meeting_link = models.URLField(null=True, blank=True)
     is_active = models.BooleanField(default=True)
-    time_limit = models.PositiveIntegerField(null=True, blank=True)  # in minutes
+    capacity = models.PositiveIntegerField()
+    level = models.CharField(max_length=10)
+    syllabus = models.CharField(null=True, blank=True, max_length=100)
+
+    class Meta:
+        verbose_name_plural = 'Classes'
 
     def __str__(self):
-        return f"{self.name} - {self.level}"
+        return f"{self.level} - {self.teacher.user.username} ({'Active' if self.is_active else 'Inactive'})"
+
+
+class Exam(models.Model):
+    EXAM_TYPE_CHOICES = [('M','Midterm Exam'), ('F','Final Exam')]
+    classroom = models.ForeignKey(Class, on_delete=models.CASCADE, related_name='exams')
+    name = models.CharField(max_length=200)
+    exam_type = models.CharField(max_length=10, choices=EXAM_TYPE_CHOICES)
+    scheduled_date = models.DateTimeField(null=True, blank=True)
+    duration_minutes = models.PositiveIntegerField(default=90)
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=['classroom','exam_type'], name='unique_class_exam_type')
+        ]
+
+    def __str__(self):
+        return f"{self.name} - {self.classroom.level} ({self.get_exam_type_display()})"
+
+
+class Enrollment(models.Model):
+    student = models.ForeignKey(Student, on_delete=models.CASCADE, related_name='enrollments')
+    classroom = models.ForeignKey(Class, on_delete=models.CASCADE, related_name='enrollments')
+    enrolled_at = models.DateTimeField(auto_now_add=True)
+
+    @property
+    def final_grade(self):
+        """Calculate final grade: 40% midterm + 60% final"""
+        midterm = self.exam_results.filter(exam__exam_type='M').first()
+        final = self.exam_results.filter(exam__exam_type='F').first()
+
+        if midterm and final:
+            return (midterm.total_score * 0.4) + (final.total_score * 0.6)
+        elif final:
+            return final.total_score
+        elif midterm:
+            return midterm.total_score
+        return None
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=['student', 'classroom'], name='unique_student_enrollment')
+        ]
+
+    def __str__(self):
+        return f"{self.student.user.username} - {self.classroom.level}"
+
+
 
 
 class ExamResult(models.Model):
@@ -295,8 +352,6 @@ class ExamResult(models.Model):
 
     # Grading status
     is_graded = models.BooleanField(default=False)
-    graded_by = models.ForeignKey(Teacher, on_delete=models.SET_NULL, null=True, blank=True)
-    graded_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         constraints = [
@@ -363,7 +418,10 @@ class ExamResult(models.Model):
             self.student_writing_score,
             self.student_listening_score
         ]
-        self.total_score = sum(scores) / len(scores)
+        self.total_score = (self.student_mc_score * 0.1
+                            + self.student_reading_score * 0.3
+                            + self.student_listening_score * 0.3
+                            + self.student_writing_score * 0.3)
         self.is_graded = True
         self.save()
 
@@ -563,45 +621,15 @@ class ExamListeningStudentAnswer(models.Model):
         return f"{self.exam_result.enrollment.student.user.username} - Listening Q{self.listening_problem.id} ({'✓' if self.is_correct else '✗'})"
 
 
-class Class(models.Model):
-    room = models.CharField(max_length=50, null=True, blank=True)
-    teacher = models.ForeignKey(Teacher, on_delete=models.CASCADE, related_name='classes')
-    start_date = models.DateTimeField()
-    end_date = models.DateTimeField()
-    exam_date = models.DateTimeField()
-    schedule = models.CharField(null=True, blank=True, max_length=100)
-    meeting_link = models.URLField(null=True, blank=True)
-    is_active = models.BooleanField(default=True)
-    capacity = models.PositiveIntegerField()
-    level = models.CharField(max_length=10)
-    syllabus = models.CharField(null=True, blank=True, max_length=100)
-
-    class Meta:
-        verbose_name_plural = 'Classes'
-
-    def __str__(self):
-        return f"{self.level} - {self.teacher.user.username} ({'Active' if self.is_active else 'Inactive'})"
-
-
-class Enrollment(models.Model):
-    student = models.ForeignKey(Student, on_delete=models.CASCADE, related_name='enrollments')
-    classroom = models.ForeignKey(Class, on_delete=models.CASCADE, related_name='enrollments')
-
-    class Meta:
-        constraints = [
-            models.UniqueConstraint(fields=['student', 'classroom'], name='unique_student_enrollment')
-        ]
-
-    def __str__(self):
-        return f"{self.student.user.username} - {self.classroom.level}"
-
-
 class Grade(models.Model):
     enrollment = models.OneToOneField(Enrollment, on_delete=models.CASCADE, related_name='grade')
     listening_grade = models.PositiveIntegerField(validators=[MinValueValidator(0), MaxValueValidator(100)])
     writing_grade = models.PositiveIntegerField(validators=[MinValueValidator(0), MaxValueValidator(100)])
     reading_grade = models.PositiveIntegerField(validators=[MinValueValidator(0), MaxValueValidator(100)])
     mc_grade = models.PositiveIntegerField(validators=[MinValueValidator(0), MaxValueValidator(100)])
+
+    def __str__(self):
+        return f"Grade for {self.enrollment.student.user.username} - {self.enrollment.classroom.level}"
 
 
 class Attendance(models.Model):
@@ -628,3 +656,52 @@ class Attendance(models.Model):
 
     def __str__(self):
         return f"{self.enrollment.student} - {self.date} - {self.status}"
+
+
+class RequestPartner(models.Model):
+    STATUS = [
+        ("P", "Pending"),
+        ("A", "Accepted"),
+        ("C", "Cancelled"),
+    ]
+
+    student = models.OneToOneField(
+        "Accounts.Student",
+        on_delete=models.CASCADE,
+        related_name="partner_request",
+        null=True, blank=True
+    )
+
+    start_time = models.TimeField()
+    end_time = models.TimeField()
+
+    monday = models.BooleanField(default=False)
+    tuesday = models.BooleanField(default=False)
+    wednesday = models.BooleanField(default=False)
+    thursday = models.BooleanField(default=False)
+    friday = models.BooleanField(default=False)
+    saturday = models.BooleanField(default=False)
+    sunday = models.BooleanField(default=False)
+
+    status = models.CharField(max_length=1, choices=STATUS, default="P")
+
+    def __str__(self):
+        return f"{self.student.user.username} - {self.get_status_display()}"
+
+
+class PartnerGroup(models.Model):
+    student1 = models.ForeignKey("Accounts.Student", on_delete=models.CASCADE, related_name="partner_group_as_1")
+    student2 = models.ForeignKey("Accounts.Student", on_delete=models.CASCADE, related_name="partner_group_as_2")
+
+    level = models.CharField(max_length=10)
+    meeting_link = models.URLField()
+
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["student1", "student2"], name="unique_partner_group_students")
+        ]
+
+    def __str__(self):
+        return f"{self.student1.user.username} & {self.student2.user.username}"
