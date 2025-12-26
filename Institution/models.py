@@ -1,3 +1,5 @@
+import uuid
+
 from django.core.exceptions import ValidationError
 from django.db import models
 from Accounts.models import Teacher, Student
@@ -21,23 +23,15 @@ class TestResult(models.Model):
     placement_test = models.ForeignKey(PlacementTest, on_delete=models.CASCADE, related_name='results')
     test_date = models.DateTimeField(auto_now_add=True)
     calculated_level = models.CharField(max_length=5, blank=True)
-    student_mc_score = models.FloatField(default=0)
     student_reading_score = models.FloatField(default=0)
     student_writing_score = models.FloatField(default=0)
     student_listening_score = models.FloatField(default=0)
+    student_listening_level = models.CharField(null=True, blank=True,max_length=2)
+    student_writing_level = models.CharField(null=True, blank=True, max_length=2)
+    student_reading_level = models.CharField(null=True, blank=True, max_length=2)
 
     def __str__(self):
         return f"{self.student.user.username} - {self.placement_test.name} ({self.test_date.date()})"
-
-    @property
-    def mc_score(self):
-        """Count of correct MC answers"""
-        return self.mc_student_answers.filter(is_correct=True).count()
-
-    @property
-    def mc_count(self):
-        """Number of MC problems in this test"""
-        return self.placement_test.mc_problems.count()
 
     @property
     def reading_score(self):
@@ -49,14 +43,6 @@ class TestResult(models.Model):
         """Number of Reading problems in this test"""
         return self.placement_test.reading_passage.reading_problems.count()
 
-    @property
-    def writing_score(self):
-        """Return AI score for the writing answer (expected 0..100)."""
-        try:
-            ws = self.writing_student_answer
-            return ws.ai_score
-        except WritingStudentAnswer.DoesNotExist:
-            return 0
 
     @property
     def listening_score(self):
@@ -72,31 +58,13 @@ class TestResult(models.Model):
           writing 40%, reading 35%, mc 25%
         Returns a number 0..100.
         """
-        mc_pct = (self.mc_score / self.mc_count * 100) if self.mc_count > 0 else 0
         reading_pct = (self.reading_score / self.reading_count * 100) if self.reading_count > 0 else 0
-        writing_pct = float(self.writing_score)
+        writing_pct = float(self.student_writing_score)
+        listening_pct = (self.listening_score / self.listening_count * 100) if self.listening_count > 0 else 0
 
-        weighted = (writing_pct * 0.40) + (reading_pct * 0.35) + (mc_pct * 0.25)
+        weighted = (writing_pct * 0.40) + (reading_pct * 0.35) + (listening_pct * 0.25)
         return weighted
 
-
-class MultipleChoiceProblem(models.Model):
-    """MC problems belong to a test template"""
-    problem = models.CharField(max_length=500)
-    placement_test = models.ForeignKey(PlacementTest, on_delete=models.CASCADE, related_name='mc_problems')
-
-    def __str__(self):
-        return f"Problem {self.id}: {self.problem[:50]}..."
-
-
-class Answer(models.Model):
-    """Possible answers for MC problems"""
-    answer = models.CharField(max_length=500)
-    problem = models.ForeignKey(MultipleChoiceProblem, on_delete=models.CASCADE, related_name='answers')
-    is_correct = models.BooleanField(default=False)
-
-    def __str__(self):
-        return f"Answer {self.id} ({'✓' if self.is_correct else '✗'})"
 
 
 class ReadingPassage(models.Model):
@@ -125,31 +93,6 @@ class ReadingAnswer(models.Model):
         return f"Answer {self.id} for Problem {self.reading_problem.id} ({'✓' if self.is_correct else '✗'})"
 
 
-class WritingProblem(models.Model):
-    """Writing prompt belongs to a test template"""
-    problem = models.TextField()
-    placement_test = models.ForeignKey(PlacementTest, on_delete=models.CASCADE, related_name='writing_problems')
-
-    def __str__(self):
-        return f"Writing Problem {self.id}: {self.problem[:50]}..."
-
-
-class StudentAnswer(models.Model):
-    """Student's selected answer for an MC problem"""
-    test_result = models.ForeignKey(TestResult, on_delete=models.CASCADE, related_name='mc_student_answers')
-    problem = models.ForeignKey(MultipleChoiceProblem, on_delete=models.CASCADE, related_name='student_answers')
-    selected_answer = models.ForeignKey(Answer, on_delete=models.CASCADE)
-    is_correct = models.BooleanField()
-
-    class Meta:
-        constraints = [
-            models.UniqueConstraint(fields=['test_result', 'problem'], name='unique_student_answer_per_problem')
-        ]
-
-    def __str__(self):
-        return f"{self.test_result.student.user.username} - Problem {self.problem.id} ({'✓' if self.is_correct else '✗'})"
-
-
 class ReadingStudentAnswer(models.Model):
     """Student's selected answer for a reading problem"""
     test_result = models.ForeignKey(TestResult, on_delete=models.CASCADE, related_name='reading_student_answers')
@@ -167,16 +110,21 @@ class ReadingStudentAnswer(models.Model):
         return f"{self.test_result.student.user.username} - Reading Problem {self.reading_problem.id} ({'✓' if self.is_correct else '✗'})"
 
 
+
+class WritingProblem(models.Model):
+    """Writing prompt belongs to a test template"""
+    problem = models.TextField()
+    placement_test = models.ForeignKey(PlacementTest, on_delete=models.CASCADE, related_name='writing_problems')
+
+    def __str__(self):
+        return f"Writing Problem {self.id}: {self.problem[:50]}..."
+
+
 class WritingStudentAnswer(models.Model):
     """Student's writing answer"""
     test_result = models.ForeignKey(TestResult, on_delete=models.CASCADE, related_name='writing_student_answers')
     writing_problem = models.ForeignKey(WritingProblem, on_delete=models.CASCADE, related_name='student_answers')
     writing_answer = models.TextField(null=True, blank=True)
-    ai_score = models.PositiveIntegerField(
-        validators=[MinValueValidator(0), MaxValueValidator(100)],
-        default=0
-    )
-    ai_feedback = models.TextField(null=True, blank=True)
 
     class Meta:
         constraints = [
@@ -184,7 +132,7 @@ class WritingStudentAnswer(models.Model):
         ]
 
     def __str__(self):
-        return f"Writing Answer for {self.test_result.student.user.username} - Score: {self.ai_score}"
+        return f"Writing Answer for {self.test_result.student.user.username} - Answer: {self.answer}"
 
 
 class ListeningPassage(models.Model):
@@ -267,23 +215,52 @@ class ListeningStudentAnswer(models.Model):
 
 
 class Class(models.Model):
-    room = models.CharField(max_length=50, null=True, blank=True)
+    DAYS_OF_WEEK = [
+        ('saturday', 'شنبه'),
+        ('sunday', 'یکشنبه'),
+        ('monday', 'دوشنبه'),
+        ('tuesday', 'سه‌شنبه'),
+        ('wednesday', 'چهارشنبه'),
+        ('thursday', 'پنج‌شنبه'),
+        ('friday', 'جمعه'),
+    ]
+
     teacher = models.ForeignKey(Teacher, on_delete=models.CASCADE, related_name='classes')
-    start_date = models.DateTimeField()
-    end_date = models.DateTimeField()
-    exam_date = models.DateTimeField()
-    schedule = models.CharField(null=True, blank=True, max_length=100)
+    name = models.CharField(max_length=100)
+    start_date = models.DateField()
+    end_date = models.DateField()
+    exam_date = models.DateField()
     meeting_link = models.URLField(null=True, blank=True)
     is_active = models.BooleanField(default=True)
     capacity = models.PositiveIntegerField()
     level = models.CharField(max_length=10)
+    sub_level = models.PositiveIntegerField()
     syllabus = models.CharField(null=True, blank=True, max_length=100)
+    days = models.JSONField(default=list, verbose_name='روزهای کلاس')
+    time = models.TimeField()
 
     class Meta:
         verbose_name_plural = 'Classes'
 
     def __str__(self):
         return f"{self.level} - {self.teacher.user.username} ({'Active' if self.is_active else 'Inactive'})"
+
+    def get_days_display(self):
+        day_names = dict(self.DAYS_OF_WEEK)
+        return ', '.join([day_names.get(day, day) for day in self.days])
+
+
+    def save(self, *args, **kwargs):
+        if not self.meeting_link:
+            meeting_id = uuid.uuid4().hex[:8]
+            self.meeting_link = f"https://meet.jit.si/{meeting_id}"
+        return super().save(*args,**kwargs)
+
+
+class News(models.Model):
+    classroom = models.ForeignKey(Class, on_delete=models.CASCADE, related_name='news')
+    content = models.CharField(max_length=100)
+    written_date = models.DateField()
 
 
 class Exam(models.Model):
@@ -309,6 +286,7 @@ class Enrollment(models.Model):
     student = models.ForeignKey(Student, on_delete=models.CASCADE, related_name='enrollments')
     classroom = models.ForeignKey(Class, on_delete=models.CASCADE, related_name='enrollments')
     enrolled_at = models.DateTimeField(auto_now_add=True)
+    passed = models.BooleanField(default=False)
 
     @property
     def final_grade(self):
@@ -552,12 +530,12 @@ class ExamWritingStudentAnswer(models.Model):
     exam_result = models.OneToOneField(ExamResult, on_delete=models.CASCADE, related_name='writing_student_answer')
     writing_problem = models.ForeignKey(ExamWritingProblem, on_delete=models.CASCADE, related_name='student_answers')
     writing_answer = models.TextField()
-    ai_score = models.PositiveIntegerField(
+    score = models.PositiveIntegerField(
         validators=[MinValueValidator(0), MaxValueValidator(100)],
         null=True,
-        blank=True
+        blank=True,
+        default=0
     )
-    ai_feedback = models.TextField(null=True, blank=True)
 
     def __str__(self):
         return f"Writing Answer for {self.exam_result.enrollment.student.user.username} - Score: {self.ai_score}"
@@ -623,10 +601,12 @@ class ExamListeningStudentAnswer(models.Model):
 
 class Grade(models.Model):
     enrollment = models.OneToOneField(Enrollment, on_delete=models.CASCADE, related_name='grade')
-    listening_grade = models.PositiveIntegerField(validators=[MinValueValidator(0), MaxValueValidator(100)])
-    writing_grade = models.PositiveIntegerField(validators=[MinValueValidator(0), MaxValueValidator(100)])
-    reading_grade = models.PositiveIntegerField(validators=[MinValueValidator(0), MaxValueValidator(100)])
-    mc_grade = models.PositiveIntegerField(validators=[MinValueValidator(0), MaxValueValidator(100)])
+    listening_grade = models.PositiveIntegerField(validators=[MinValueValidator(0), MaxValueValidator(100)], default=0)
+    writing_grade = models.PositiveIntegerField(validators=[MinValueValidator(0), MaxValueValidator(100)], default=0)
+    reading_grade = models.PositiveIntegerField(validators=[MinValueValidator(0), MaxValueValidator(100)], default=0)
+    mc_grade = models.PositiveIntegerField(validators=[MinValueValidator(0), MaxValueValidator(100)], default=0)
+    class_activity_grade = models.PositiveIntegerField(validators=[MinValueValidator(0), MaxValueValidator(20)], default=0)
+    teacher_extra_grade = models.PositiveIntegerField(validators=[MinValueValidator(0), MaxValueValidator(5)], default=0)
 
     def __str__(self):
         return f"Grade for {self.enrollment.student.user.username} - {self.enrollment.classroom.level}"

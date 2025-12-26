@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>آزمون تعیین سطح - Listening</title>
+
+  <!-- Icons (Free) -->
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet"/>
+
+  <style>
+    :root{
+      --bg:#f6f8fb;
+      --card:#ffffff;
+      --stroke:#e6edf5;
+      --ink:#0f172a;
+      --muted:#7c8aa6;
+      --blue:#1e66ff;
+      --shadow: 0 18px 45px rgba(15,23,42,.10);
+      --radius: 18px;
+    }
+
+    *{ box-sizing:border-box; }
+    html,body{ height:100%; }
+    body{
+      margin:0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial;
+      background: var(--bg);
+      color: var(--ink);
+    }
+
+    /* ===== Topbar ===== */
+    .topbar{
+      position:sticky;
+      top:0;
+      z-index:10;
+      background:#fff;
+      border-bottom: 1px solid var(--stroke);
+    }
+    .topbar-inner{
+      max-width: 1220px;
+      margin:0 auto;
+      padding: 14px 18px;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:12px;
+    }
+    .left-top{
+      display:flex;
+      align-items:center;
+      gap:12px;
+    }
+    .tab{
+      display:flex;
+      align-items:center;
+      gap:8px;
+      padding:8px 12px;
+      border-radius:10px;
+      background:#eaf2ff;
+      border:1px solid var(--stroke);
+      font-weight:900;
+      color:#123a86;
+    }
+    .tab i{ color:var(--blue); }
+
+    .qmeta{
+      font-weight:800;
+      color:var(--muted);
+    }
+
+    .timer{
+      display:flex;
+      align-items:center;
+      gap:10px;
+      padding:8px 12px;
+      border-radius:999px;
+      border:1px solid var(--stroke);
+      background:#fff;
+      font-weight:900;
+    }
+    .timer i{ color:var(--blue); }
+    .timer.warning{
+      background:#fff3cd;
+      border-color:#ffc107;
+    }
+    .timer.danger{
+      background:#f8d7da;
+      border-color:#dc3545;
+      animation: pulse 1s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.7; }
+    }
+
+    .progress{
+      height:8px;
+      background:#eaf0f8;
+      border-bottom:1px solid var(--stroke);
+      overflow:hidden;
+    }
+    .progress span{
+      display:block;
+      height:100%;
+      width:0%;
+      background:linear-gradient(90deg,var(--blue),#3a8bff);
+      transition:.3s;
+    }
+
+    /* ===== Layout ===== */
+    .stage{
+      max-width:1220px;
+      margin:0 auto;
+      padding:40px 18px 60px;
+      display:flex;
+      justify-content:center;
+    }
+
+    .card{
+      width:min(860px,100%);
+      background:var(--card);
+      border:1px solid rgba(230,237,245,.9);
+      border-radius:var(--radius);
+      box-shadow:var(--shadow);
+      overflow:hidden;
+    }
+
+    .card-body{
+      padding:28px 26px;
+      display:flex;
+      flex-direction:column;
+      gap:18px;
+    }
+
+    /* ===== Listening Player ===== */
+    .listen-box{
+      border:1px solid var(--stroke);
+      border-radius:16px;
+      padding:16px;
+      background:#fbfdff;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      box-shadow:0 10px 24px rgba(15,23,42,.06);
+    }
+
+    .listen-left{
+      display:flex;
+      align-items:center;
+      gap:10px;
+      font-weight:900;
+      color:#0b1220;
+    }
+    .listen-left i{ color:var(--blue); }
+
+    .pp-btn{
+      width:46px;
+      height:46px;
+      border-radius:14px;
+      border:1px solid #dbe7ff;
+      background:#eef5ff;
+      color:var(--blue);
+      display:grid;
+      place-items:center;
+      cursor:pointer;
+      box-shadow:0 10px 22px rgba(30,102,255,.12);
+    }
+
+    /* ===== Question ===== */
+    .question{
+      font-size:24px;
+      font-weight:950;
+      line-height:1.3;
+      margin-top:6px;
+    }
+
+    .hint{
+      font-size:12px;
+      font-weight:900;
+      color:#9aa7bd;
+      letter-spacing:.8px;
+      text-transform:uppercase;
+    }
+
+    .opt{
+      display:flex;
+      align-items:center;
+      gap:12px;
+      padding:14px;
+      border-radius:14px;
+      border:1px solid var(--stroke);
+      cursor:pointer;
+      background:#fff;
+      direction: ltr;
+    }
+    .opt:hover{ box-shadow:0 10px 24px rgba(15,23,42,.06); }
+
+    .num{
+      width:32px;
+      height:32px;
+      border-radius:999px;
+      background:#f1f5f9;
+      display:grid;
+      place-items:center;
+      font-weight:900;
+      color:#64748b;
+    }
+    .txt{
+      font-size:18px;
+      font-weight:800;
+    }
+
+    .opt.selected{
+      border-color:rgba(30,102,255,.9);
+      box-shadow:0 0 0 3px rgba(30,102,255,.1);
+    }
+    .opt.selected .num{
+      background:var(--blue);
+      color:#fff;
+    }
+
+    /* ===== Footer ===== */
+    .card-footer{
+      padding:16px 18px;
+      border-top:1px solid var(--stroke);
+      background:#f8fbff;
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+    }
+
+    .status{
+      font-size:13px;
+      font-weight:900;
+      color:var(--muted);
+      display:flex;
+      gap:8px;
+      align-items:center;
+    }
+    .status i{ color:var(--blue); }
+
+    .next{
+      height:52px;
+      padding:0 20px;
+      border-radius:999px;
+      border:0;
+      background:linear-gradient(135deg,#0f58ff,#1f7bff);
+      color:#fff;
+      font-weight:950;
+      font-size:15px;
+      cursor:pointer;
+    }
+    .next.disabled{
+      background:#cfd8e6;
+      cursor:not-allowed;
+    }
+
+    .ltr{
+      direction: ltr;
+      text-align: left;
+      unicode-bidi: plaintext;
+    }
+
+  </style>
+</head>
+
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="left-top">
+      <div class="tab"><i class="fa-solid fa-headphones"></i> LISTENING</div>
+      <div class="qmeta">{{ problems.count }} سوال</div>
+    </div>
+    <div class="timer" id="timerBox">
+      <i class="fa-solid fa-clock"></i>
+      <span id="timeText">--:--</span>
+    </div>
+  </div>
+  <div class="progress"><span id="prog"></span></div>
+</header>
+
+<main class="stage">
+  <form method="post" action="{% url 'submit_listening_answers' test_result.id %}" id="examForm">
+    {% csrf_token %}
+    <section class="card">
+
+      <div class="card-body">
+
+        <!-- Listening Player -->
+        <div class="listen-box">
+          <button type="button" class="pp-btn" id="ppBtn">
+            <i class="fa-solid fa-play"></i>
+          </button>
+          <audio id="audio">
+            <source src="{{ passage.audio_file.url }}" type="audio/mpeg">
+          </audio>
+
+          <div class="listen-left ltr">
+            <i class="fa-solid fa-volume-high"></i>
+            Listening Audio
+          </div>
+        </div>
+
+        <!-- Questions -->
+        {% for problem in problems %}
+        <div class="question ltr">
+          {{ forloop.counter }}. {{ problem.problem }}
+        </div>
+
+        <div class="hint">یک گزینه را انتخاب کنید</div>
+
+        {% for answer in problem.answers.all %}
+        <div class="opt" data-problem="{{ problem.id }}" data-answer="{{ answer.id }}">
+          <div class="num">{{ forloop.counter }}</div>
+          <div class="txt ltr">{{ answer.answer }}</div>
+        </div>
+        {% endfor %}
+
+        {% if not forloop.last %}
+        <hr style="margin: 20px 0; border: none; border-top: 1px solid var(--stroke);">
+        {% endif %}
+        {% endfor %}
+
+      </div>
+
+      <div class="card-footer">
+        <div class="status">
+          <i class="fa-solid fa-circle-info"></i>
+          <span id="statusText">همه سوالات را پاسخ دهید</span>
+        </div>
+        <button type="submit" class="next" id="submitBtn">پایان آزمون</button>
+      </div>
+
+    </section>
+  </form>
+</main>
+
+<script>
+  /* ===== Timer with Auto-Submit ===== */
+  let remainingSeconds = {{ remaining_seconds }};
+  const timeText = document.getElementById('timeText');
+  const timerBox = document.getElementById('timerBox');
+  const examForm = document.getElementById('examForm');
+
+  function formatTime(seconds) {
+    const mins = Math.floor(seconds / 60);
+    const secs = seconds % 60;
+    return String(mins).padStart(2, '0') + ':' + String(secs).padStart(2, '0');
+  }
+
+  timeText.textContent = formatTime(remainingSeconds);
+
+  const timerInterval = setInterval(() => {
+    remainingSeconds--;
+
+    if (remainingSeconds <= 0) {
+      clearInterval(timerInterval);
+      timeText.textContent = '00:00';
+      // Auto-submit form
+      alert('زمان آزمون به پایان رسید. پاسخ‌های شما ارسال می‌شود.');
+      examForm.submit();
+      return;
+    }
+
+    timeText.textContent = formatTime(remainingSeconds);
+
+    // Warning states
+    if (remainingSeconds <= 60) {
+      timerBox.classList.add('danger');
+    } else if (remainingSeconds <= 300) {
+      timerBox.classList.add('warning');
+    }
+  }, 1000);
+
+  /* ===== Audio Player ===== */
+  const audio = document.getElementById('audio');
+  const ppBtn = document.getElementById('ppBtn');
+  const icon = ppBtn.querySelector('i');
+
+  let lastTime = 0;
+
+  ppBtn.addEventListener('click', async () => {
+    if (audio.paused) {
+      await audio.play();
+      icon.className = 'fa-solid fa-pause';
+    } else {
+      audio.pause();
+      icon.className = 'fa-solid fa-play';
+    }
+  });
+
+  audio.addEventListener('timeupdate', () => lastTime = audio.currentTime);
+  audio.addEventListener('seeking', () => audio.currentTime = lastTime);
+
+  /* ===== Options Selection ===== */
+  const opts = document.querySelectorAll('.opt');
+  const submitBtn = document.getElementById('submitBtn');
+  const statusText = document.getElementById('statusText');
+  const selectedAnswers = {};
+  const totalProblems = {{ problems.count }};
+
+  opts.forEach(opt => {
+    opt.addEventListener('click', () => {
+      const problemId = opt.dataset.problem;
+      const answerId = opt.dataset.answer;
+
+      // Deselect other options for this problem
+      document.querySelectorAll(`.opt[data-problem="${problemId}"]`).forEach(o => {
+        o.classList.remove('selected');
+      });
+
+      // Select this option
+      opt.classList.add('selected');
+      selectedAnswers[problemId] = answerId;
+
+      // Create hidden input for this answer
+      let input = document.getElementById(`input_${problemId}`);
+      if (!input) {
+        input = document.createElement('input');
+        input.type = 'hidden';
+        input.id = `input_${problemId}`;
+        input.name = `problem_${problemId}`;
+        examForm.appendChild(input);
+      }
+      input.value = answerId;
+
+      // Update status
+      const answeredCount = Object.keys(selectedAnswers).length;
+      if (answeredCount === totalProblems) {
+        statusText.textContent = 'آماده ارسال';
+        submitBtn.classList.remove('disabled');
+      } else {
+        statusText.textContent = `${totalProblems - answeredCount} سوال باقی مانده`;
+      }
+    });
+  });
+
+  /* ===== Prevent submit if not all answered ===== */
+  examForm.addEventListener('submit', (e) => {
+    const answeredCount = Object.keys(selectedAnswers).length;
+    if (answeredCount < totalProblems && remainingSeconds > 0) {
+      e.preventDefault();
+      alert(`لطفاً به همه سوالات پاسخ دهید. ${totalProblems - answeredCount} سوال باقی مانده است.`);
+    }
+  });
+</script>
+
+</body>
+</html>

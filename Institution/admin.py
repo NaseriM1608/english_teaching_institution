@@ -3,17 +3,12 @@ from django.db.models import Q, Count
 from django.urls import reverse
 from django.utils.html import format_html
 from django.utils.safestring import mark_safe
+from .forms import ClassAdminForm
 
 from .models import *
 
 
-class AnswerInline(admin.TabularInline):
-    model = Answer
-    extra = 1
-    fields = ['answer', 'is_correct']
 
-    def get_extra(self, request, obj=None, **kwargs):
-        return 1 if obj else 4
 
 
 class ReadingProblemInline(admin.TabularInline):
@@ -28,11 +23,6 @@ class ReadingAnswerInline(admin.TabularInline):
     fields = ['answer', 'is_correct']
 
 
-class McProblemInline(admin.TabularInline):
-    model = MultipleChoiceProblem
-    extra = 1
-    fields = ['problem']
-    show_change_link = True
 
 
 class ListeningProblemInline(admin.TabularInline):
@@ -41,11 +31,16 @@ class ListeningProblemInline(admin.TabularInline):
     fields = ['problem']
 
 
-
 class ListeningAnswerInline(admin.TabularInline):
     model = ListeningAnswer
     extra = 1
     fields = ['answer', 'is_correct']
+
+
+class NewsInline(admin.TabularInline):
+    model = News
+    extra = 0
+    fields = ['content']
 
 
 
@@ -67,7 +62,6 @@ class PlacementTestAdmin(admin.ModelAdmin):
         }),
     )
 
-    inlines = [McProblemInline]
 
     def is_active_badge(self, obj):
         if obj.is_active:
@@ -136,7 +130,7 @@ class TestResultAdmin(admin.ModelAdmin):
                     'weighted_score_display']
     list_filter = ['calculated_level', 'test_date', 'placement_test']
     search_fields = ['student__user__username', 'student__user__first_name', 'student__user__last_name']
-    readonly_fields = ['test_date', 'mc_score', 'reading_score', 'writing_score', 'listening_score',
+    readonly_fields = ['test_date', 'reading_score', 'student_writing_score', 'listening_score',
                        'weighted_score_display', 'score_breakdown']
     date_hierarchy = 'test_date'
 
@@ -225,13 +219,6 @@ class TestResultAdmin(admin.ModelAdmin):
     score_breakdown.short_description = 'Breakdown'
 
 
-@admin.register(MultipleChoiceProblem)
-class MultipleChoiceProblemsAdmin(admin.ModelAdmin):
-    list_display = ['id', 'problem_preview', 'placement_test', 'answer_count', 'has_correct_answer']
-    list_filter = ['placement_test']
-    search_fields = ['problem']
-    inlines = [AnswerInline]
-
     def problem_preview(self, obj):
         return obj.problem[:80] + '...' if len(obj.problem) > 80 else obj.problem
 
@@ -249,35 +236,6 @@ class MultipleChoiceProblemsAdmin(admin.ModelAdmin):
         return format_html('<span style="color: red; font-weight: bold;">⚠ No correct answer!</span>')
 
     has_correct_answer.short_description = 'Valid?'
-
-
-@admin.register(Answer)
-class AnswersAdmin(admin.ModelAdmin):
-    list_display = ['answer_preview', 'problem_preview', 'is_correct_badge', 'placement_test']
-    list_filter = ['is_correct', 'problem__placement_test']
-    search_fields = ['answer', 'problem__problem']
-
-    def answer_preview(self, obj):
-        return obj.answer[:60] + '...' if len(obj.answer) > 60 else obj.answer
-
-    answer_preview.short_description = 'Answer'
-
-    def problem_preview(self, obj):
-        return obj.problem.problem[:50] + '...'
-
-    problem_preview.short_description = 'Problem'
-
-    def is_correct_badge(self, obj):
-        if obj.is_correct:
-            return format_html('<span style="color: green; font-weight: bold; font-size: 16px;">✓</span>')
-        return format_html('<span style="color: gray;">✗</span>')
-
-    is_correct_badge.short_description = 'Correct?'
-
-    def placement_test(self, obj):
-        return obj.problem.placement_test
-
-    placement_test.short_description = 'Test'
 
 
 @admin.register(ReadingPassage)
@@ -1107,19 +1065,22 @@ class EnrollmentInline(admin.TabularInline):
 
 @admin.register(Class)
 class ClassAdmin(admin.ModelAdmin):
-    list_display = ['level_badge', 'teacher_name', 'room', 'schedule', 'date_range',
+    form = ClassAdminForm
+
+    list_display = ['level_badge', 'name', 'teacher_name', 'days_display' , 'date_range',
                     'enrollment_status', 'is_active_badge', 'meeting_link_status']
     list_filter = ['level', 'is_active', 'teacher', 'start_date']
-    search_fields = ['teacher__user__username', 'level', 'room']
+    search_fields = ['teacher__user__username', 'level']
     readonly_fields = ['class_statistics']
     date_hierarchy = 'start_date'
+    autocomplete_fields = ['teacher']
 
     fieldsets = (
         ('Class Information', {
-            'fields': ('level', 'teacher', 'room', 'capacity', 'is_active')
+            'fields': ('name', 'level', 'sub_level', 'teacher', 'capacity', 'is_active')
         }),
         ('Schedule', {
-            'fields': ('start_date', 'end_date', 'exam_date', 'schedule', 'meeting_link')
+            'fields': ('start_date', 'end_date', 'exam_date', 'days', 'time', 'meeting_link')
         }),
         ('Additional', {
             'fields': ('syllabus', 'class_statistics'),
@@ -1127,7 +1088,7 @@ class ClassAdmin(admin.ModelAdmin):
         }),
     )
 
-    inlines = [EnrollmentInline]
+    inlines = [EnrollmentInline, NewsInline]
 
     def level_badge(self, obj):
         colors = {
@@ -1144,12 +1105,31 @@ class ClassAdmin(admin.ModelAdmin):
     level_badge.admin_order_field = 'level'
 
     def teacher_name(self, obj):
-        name = obj.teacher.user.get_full_name() or obj.teacher.user.username
-        url = reverse('admin:accounts_teacher_change', args=[obj.teacher.id])
+        teacher = obj.teacher
+        name = teacher.user.get_full_name()
+        url = reverse(
+            f'admin:{teacher._meta.app_label}_{teacher._meta.model_name}_change',
+            args=[teacher.id]
+        )
         return format_html('<a href="{}">{}</a>', url, name)
 
     teacher_name.short_description = 'Teacher'
     teacher_name.admin_order_field = 'teacher__user__username'
+
+    def days_display(self, obj):
+        if not obj.days:
+            return format_html('<span style="color: gray;">-</span>')
+
+        day_names = dict(obj.DAYS_OF_WEEK)
+        badges = []
+        for day in obj.days:
+            day_name = day_names.get(day, day)
+            badges.append(
+                f'<span style="background: #4dabf7; color: white; padding: 2px 6px; border-radius: 3px; font-size: 11px; margin: 2px;">{day_name}</span>')
+
+        return format_html(' '.join(badges))
+
+    days_display.short_description = 'Days'
 
     def date_range(self, obj):
         return format_html('{}<br><small>to {}</small>',
@@ -1209,7 +1189,7 @@ class ClassAdmin(admin.ModelAdmin):
         if total_attendance['total'] > 0:
             attendance_rate = (total_attendance['present'] / total_attendance['total']) * 100
 
-        html = '<div style="background: #f5f5f5; padding: 15px; border-radius: 5px;">'
+        html = '<div style="background: #000000; padding: 15px; border-radius: 5px;">'
         html += '<h3 style="margin-top: 0;">Class Statistics</h3>'
         html += f'<p><strong>Total Students:</strong> {enrollments.count()}</p>'
         html += f'<p><strong>Capacity Usage:</strong> {enrollments.count()}/{obj.capacity} ({enrollments.count() / obj.capacity * 100:.0f}%)</p>'
@@ -1364,41 +1344,6 @@ class EnrollmentAdmin(admin.ModelAdmin):
 
 
     grade_details.short_description = 'Grade Breakdown'
-
-
-@admin.register(StudentAnswer)
-class StudentAnswerAdmin(admin.ModelAdmin):
-    list_display = ['student_name', 'problem_preview', 'selected_answer_preview', 'is_correct_badge', 'test_date']
-    list_filter = ['is_correct', 'test_result__placement_test']
-    search_fields = ['test_result__student__user__username', 'problem__problem']
-    date_hierarchy = 'test_result__test_date'
-
-    def student_name(self, obj):
-        return obj.test_result.student.user.username
-
-    student_name.short_description = 'Student'
-
-    def problem_preview(self, obj):
-        return obj.problem.problem[:50] + '...'
-
-    problem_preview.short_description = 'Problem'
-
-    def selected_answer_preview(self, obj):
-        return obj.selected_answer.answer[:50] + '...'
-
-    selected_answer_preview.short_description = 'Selected Answer'
-
-    def is_correct_badge(self, obj):
-        if obj.is_correct:
-            return format_html('<span style="color: green; font-weight: bold;">✓</span>')
-        return format_html('<span style="color: red; font-weight: bold;">✗</span>')
-
-    is_correct_badge.short_description = 'Correct?'
-
-    def test_date(self, obj):
-        return obj.test_result.test_date
-
-    test_date.short_description = 'Date'
 
 
 @admin.register(Grade)

@@ -1,0 +1,1140 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Home - Hero</title>
+
+  <!-- Font (Persian) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- Icons (CDN) -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+
+  <style>
+    :root{
+      color-scheme: light;
+      --bg:#e0d3ed;
+      --ink:#111827;
+      --muted:#6b7280;
+
+      --purple:#6d28d9;
+      --purple2:#8b5cf6;
+      --blue:#2563eb;
+
+      --card:#ffffff;
+      --stroke:#eef0f6;
+      --shadow: 0 18px 40px rgba(17,24,39,.10);
+
+      --soft:#f4f0ff;
+      --soft2:#f7f8ff;
+
+      --radius:22px;
+      --radius2:26px;
+
+      --container: 1280px;
+    }
+
+    *{ box-sizing:border-box; }
+    html,body{ height:100%; }
+    body{
+      margin:0;
+      font-family:"Vazirmatn", system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+    }
+
+    /* ===== Top Nav ===== */
+    .nav{
+      position: sticky;
+      top:0;
+      z-index:50;
+      background: rgba(255,255,255,.82);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid rgba(238,240,246,.85);
+    }
+    .nav-inner{
+      max-width: var(--container);
+      margin:0 auto;
+      padding: 14px 18px;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:16px;
+    }
+
+    .brand{
+      display:flex;
+      align-items:center;
+      gap:10px;
+      font-weight:800;
+      font-size:20px;
+      color:var(--purple);
+      white-space:nowrap;
+    }
+    .brand .logo{
+      width:38px; height:38px;
+      border-radius:12px;
+      background: linear-gradient(145deg, #5b9bff, #8b5cf6);
+      display:grid;
+      place-items:center;
+      box-shadow: 0 10px 18px rgba(109,40,217,.18);
+    }
+    .brand .logo i{ color:#111827; font-size:16px; } /* outline book */
+    .menu{
+      display:flex;
+      align-items:center;
+      gap:26px;
+      color:#374151;
+      font-size:14px;
+      font-weight:600;
+    }
+    .menu a{
+      color:inherit;
+      text-decoration:none;
+      opacity:.92;
+    }
+    .menu a:hover{ color:var(--purple); }
+
+    .nav-actions{
+      display:flex;
+      align-items:center;
+      gap:10px;
+    }
+    .btn-pill{
+        
+      display:inline-flex;
+      align-items:center;
+      gap:10px;
+      height:40px;
+      padding:0 14px;
+      border-radius:999px;
+      border:1px solid rgba(238,240,246,.9);
+      background:#fff;
+      box-shadow: 0 10px 20px rgba(17,24,39,.06);
+      color:#374151;
+      font-weight:700;
+      font-size:13px;
+      cursor:pointer;
+      user-select:none;
+    }
+    .btn-pill.primary{
+      border:none;
+      color:#fff;
+      background: linear-gradient(90deg, var(--purple), var(--purple2));
+      box-shadow: 0 14px 24px rgba(109,40,217,.22);
+    }
+    .btn-pill i{ font-size:14px; }
+
+    /* ===== Hero ===== */
+    .hero{
+      max-width: var(--container);
+      margin:0 auto;
+      padding: 18px 18px 40px;
+      display:grid;
+      grid-template-columns: 1.05fr .95fr;
+      gap:34px;
+      align-items:stretch;
+      direction: ltr;
+    }
+
+    /* Left: big image frame (placeholder) */
+    .hero-left{
+      position:relative;
+      min-height: 520px;
+      border-radius: var(--radius2);
+      overflow:hidden;
+      direction: rtl; 
+    }
+    /* outer colored frame like screenshot */
+    .hero-left::before{
+      content:"";
+      position:absolute;
+      inset: 10px 12px -14px 12px; /* create purple/blue thick edge */
+      border-radius: 34px;
+      background: linear-gradient(165deg, var(--purple), var(--blue));
+      z-index:0;
+      filter: saturate(1.05);
+    }
+
+    /* inner white border */
+    .frame{
+      position:absolute;
+      inset: 18px;
+      border-radius: 28px;
+      background: #fff;
+      z-index:1;
+      box-shadow: 0 18px 40px rgba(17,24,39,.10);
+      padding:6px;
+    }
+    .frame-inner{
+      height:100%;
+      border-radius: 22px;
+      overflow:hidden;
+      position:relative;
+      background: #f3f4f6;
+    }
+
+    /* Placeholder for image */
+    .image-ph{
+      position:absolute;
+      inset:0;
+      display:grid;
+      place-items:center;
+      background:
+        linear-gradient(135deg, rgba(99,102,241,.12), rgba(168,85,247,.10)),
+        repeating-linear-gradient(45deg, rgba(0,0,0,.04) 0 14px, rgba(255,255,255,.04) 14px 28px);
+      color:#4b5563;
+      font-weight:800;
+      letter-spacing:.2px;
+      font-size:18px;
+    }
+    .image-ph small{
+      display:block;
+      margin-top:6px;
+      font-weight:600;
+      color:#6b7280;
+      font-size:12px;
+    }
+
+    /* floating badges on the image */
+    .badge{
+      position:absolute;
+      display:flex;
+      align-items:center;
+      gap:10px;
+      padding: 12px 14px;
+      background:#fff;
+      border: 1px solid rgba(238,240,246,.9);
+      border-radius: 16px;
+      box-shadow: 0 14px 30px rgba(17,24,39,.12);
+      z-index:2;
+      min-width: 170px;
+    }
+    .badge .b-ico{
+      width:42px; height:42px;
+      border-radius: 14px;
+      display:grid;
+      place-items:center;
+      background: #fff7ed;
+      color:#f97316;
+      border:1px solid rgba(251,191,36,.45);
+      flex:0 0 auto;
+    }
+    .badge .b-ico.blue{
+      background:#eff6ff;
+      color: var(--blue);
+      border:1px solid rgba(37,99,235,.18);
+    }
+    .badge .b-txt{
+      display:flex;
+      flex-direction:column;
+      gap:2px;
+      line-height:1.15;
+    }
+    .badge .b-txt b{
+      font-size:14px;
+      color:#111827;
+    }
+    .badge .b-txt span{
+      font-size:12px;
+      color:#6b7280;
+      font-weight:600;
+    }
+    .badge.top-left{ top:22px; left:22px; }
+    .badge.bottom-right{ right:22px; bottom:22px; min-width: 210px; }
+
+    /* Right: text panel */
+    .hero-right{
+      border-radius: 26px;
+      background:
+        radial-gradient(900px 520px at 80% 10%, rgba(109,40,217,.10), transparent 55%),
+        radial-gradient(700px 420px at 15% 40%, rgba(37,99,235,.08), transparent 55%),
+        linear-gradient(135deg, var(--soft), var(--soft2));
+      border:1px solid rgba(238,240,246,.75);
+      box-shadow: 0 10px 26px rgba(17,24,39,.06) inset;
+      padding: 30px 30px 22px;
+      position:relative;
+      overflow:hidden;
+      direction: rtl; 
+    }
+
+    .tag{
+      display:inline-flex;
+      align-items:center;
+      gap:10px;
+      padding: 10px 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(109,40,217,.18);
+      background: rgba(255,255,255,.72);
+      color: var(--purple);
+      font-weight:800;
+      font-size:13px;
+      position:absolute;
+      top:18px;
+      left:18px;
+    }
+    .tag .dot{
+      width:10px; height:10px;
+      border-radius:999px;
+      background: linear-gradient(90deg, var(--purple), var(--purple2));
+      box-shadow: 0 8px 14px rgba(109,40,217,.24);
+    }
+
+    .title{
+      margin: 68px 0 10px;
+      font-size: 44px;
+      line-height: 1.25;
+      letter-spacing: -0.4px;
+      font-weight: 900;
+      color:#0f172a;
+    }
+    .title .accent{ color: var(--purple); }
+
+    .desc{
+      margin: 0 0 22px;
+      max-width: 620px;
+      color: #6b7280;
+      font-weight:600;
+      line-height:1.9;
+      font-size:15px;
+    }
+
+    .cta{
+      display:flex;
+      align-items:center;
+      gap:14px;
+      margin-top: 10px;
+    }
+    .btn{
+      height:52px;
+      padding: 0 18px;
+      border-radius: 16px;
+      display:inline-flex;
+      align-items:center;
+      gap:12px;
+      border:1px solid rgba(226,232,240,.95);
+      background:#fff;
+      color:#111827;
+      font-weight:900;
+      font-size:15px;
+      box-shadow: 0 14px 28px rgba(17,24,39,.10);
+      cursor:pointer;
+      font-family: inherit;
+  font-weight: 800;
+    }
+    .btn.primary{
+      border:none;
+      color:#fff;
+      background: linear-gradient(90deg, var(--purple), var(--purple2));
+      box-shadow: 0 16px 30px rgba(109,40,217,.24);
+    }
+    .btn i{ font-size:14px; }
+
+    .features{
+      margin-top: 22px;
+      display:flex;
+      align-items:center;
+      gap:26px;
+      color:#374151;
+      font-weight:800;
+      flex-wrap:wrap;
+    }
+    .feat{
+      display:flex;
+      align-items:center;
+      gap:10px;
+      font-size:13px;
+      color:#374151;
+    }
+    .feat .check{
+      width:18px; height:18px;
+      border-radius:999px;
+      background:#ecfdf5;
+      border:1px solid rgba(16,185,129,.25);
+      display:grid;
+      place-items:center;
+      color:#10b981;
+      font-size:11px;
+    }
+    /* ===== How to start section ===== */
+.steps{
+  max-width: var(--container);
+  margin: 0 auto;
+  padding: 34px 18px 64px;
+}
+
+.steps-head{
+  text-align:center;
+  padding: 10px 0 26px;
+}
+
+.steps-head h2{
+  margin: 0 0 8px;
+  font-size: 42px;
+  font-weight: 900;
+  color: #0f172a;
+  letter-spacing: -0.4px;
+}
+
+.steps-head p{
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: #6b7280;
+}
+
+.steps-grid{
+  display:grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 28px;
+  align-items:stretch;
+}
+
+.step-card{
+  background:#fff;
+  border:1px solid rgba(238,240,246,.95);
+  border-radius: 24px;
+  padding: 30px 26px;
+  box-shadow: 0 18px 36px rgba(17,24,39,.10);
+  min-height: 220px;
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  text-align:center;
+}
+
+.step-ico{
+  width: 62px;
+  height: 62px;
+  border-radius: 18px;
+  margin: 0 auto 16px;
+  display:grid;
+  place-items:center;
+  box-shadow: 0 14px 24px rgba(17,24,39,.10);
+}
+
+.step-ico i{ font-size: 22px; color:#fff; }
+
+.step-title{
+  margin: 2px 0 10px;
+  font-size: 18px;
+  font-weight: 900;
+  color:#0f172a;
+}
+
+.step-desc{
+  margin: 0 auto;
+  max-width: 360px;
+  font-size: 13px;
+  font-weight: 700;
+  color:#6b7280;
+  line-height: 1.9;
+}
+
+/* color blocks like screenshot */
+.step-ico.green{ background: linear-gradient(135deg, #10b981, #22c55e); }
+.step-ico.blue { background: linear-gradient(135deg, #2563eb, #60a5fa); }
+.step-ico.purple{ background: linear-gradient(135deg, #7c3aed, #a78bfa); }
+
+/* Responsive */
+@media (max-width: 1024px){
+  .steps-grid{ grid-template-columns: 1fr; }
+  .steps-head h2{ font-size: 34px; }
+  .step-card{ min-height: 0; }
+}
+
+
+    /* ===== Responsive (mobile - your style) ===== */
+    @media (max-width: 1024px){
+      .hero{ grid-template-columns: 1fr; }
+      .hero-left{ min-height: 420px; }
+      .title{ font-size: 38px; }
+    }
+    @media (max-width: 640px){
+      .menu{ display:none; } /* simple mobile nav */
+      .btn-pill{ height:38px; padding:0 12px; }
+      .brand{ font-size:18px; }
+      .hero{ padding-top: 12px; gap:18px; }
+      .hero-left{ min-height: 320px; }
+      .frame{ inset: 14px; }
+      .badge{ transform: scale(.92); transform-origin: top left; }
+      .badge.bottom-right{ transform-origin: bottom right; }
+      .hero-right{ padding: 22px 18px 18px; }
+      .tag{ position:static; margin-bottom: 12px; }
+      .title{ margin-top: 0; font-size: 30px; }
+      .desc{ font-size:14px; }
+      .cta{ flex-direction:column; align-items:stretch; }
+      .btn{ justify-content:center; }
+      .features{ gap:14px; }
+    }
+/* ===== Skill Assessment Section ===== */
+.assessment{
+  max-width: var(--container);
+  margin: 0 auto;
+  padding: 70px 18px;
+  display:grid;
+  grid-template-columns: 1.1fr .9fr;
+  gap: 48px;
+  align-items:center;
+}
+
+.assess-image{
+  position:relative;
+}
+
+.assess-frame{
+  border-radius: 28px;
+  background:#fff;
+  padding:10px;
+  box-shadow: 0 30px 70px rgba(17,24,39,.18);
+}
+
+.assess-ph{
+  height: 420px;
+  border-radius: 22px;
+  background:
+    linear-gradient(135deg, rgba(99,102,241,.15), rgba(168,85,247,.15)),
+    repeating-linear-gradient(45deg, #f3f4f6 0 16px, #ffffff 16px 32px);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  text-align:center;
+  font-weight:800;
+  color:#475569;
+}
+
+.assess-content h2{
+  margin:0 0 10px;
+  font-size: 42px;
+  font-weight:900;
+  line-height:1.25;
+  color:#0f172a;
+}
+
+.assess-content h2 span{
+  color: var(--purple);
+}
+
+.assess-content p{
+  margin: 0 0 28px;
+  max-width: 520px;
+  font-size:14px;
+  font-weight:700;
+  line-height:1.9;
+  color:#64748b;
+}
+
+.skill{
+  display:flex;
+  align-items:flex-start;
+  gap:14px;
+  margin-bottom:22px;
+}
+
+.skill-icon{
+  width:46px;
+  height:46px;
+  border-radius:14px;
+  display:grid;
+  place-items:center;
+  flex:0 0 auto;
+  background:#f8fafc;
+  box-shadow: 0 10px 22px rgba(17,24,39,.12);
+}
+
+.skill-icon.blue{ color:#2563eb; }
+.skill-icon.purple{ color:#7c3aed; }
+.skill-icon.pink{ color:#db2777; }
+
+.skill-text h4{
+  margin:0 0 4px;
+  font-size:15px;
+  font-weight:900;
+  color:#0f172a;
+}
+
+.skill-text p{
+  margin:0;
+  font-size:13px;
+  font-weight:700;
+  color:#64748b;
+}
+
+/* Responsive */
+@media (max-width:1024px){
+  .assessment{
+    grid-template-columns:1fr;
+    gap:36px;
+  }
+  .assess-content h2{ font-size:34px; }
+  .assess-ph{ height:320px; }
+}
+
+
+/* ===== CTA Purple Banner ===== */
+.cta-band{
+  max-width: var(--container);
+  margin: 26px auto 0;
+  padding: 0 18px;
+}
+
+.cta-inner{
+  background: linear-gradient(135deg, #4c1d95, #5b21b6 55%, #4c1d95);
+  border-radius: 34px;
+  padding: 44px 44px;
+  box-shadow: 0 28px 80px rgba(76,29,149,.30);
+  display:grid;
+  grid-template-columns: 1fr 1.05fr;
+  gap: 34px;
+  align-items:center;
+  overflow:hidden;
+  position:relative;
+}
+
+.cta-inner::after{
+  content:"";
+  position:absolute;
+  inset:-40%;
+  background:
+    radial-gradient(900px 420px at 75% 30%, rgba(255,255,255,.14), transparent 55%),
+    radial-gradient(700px 360px at 15% 70%, rgba(255,255,255,.10), transparent 60%);
+  pointer-events:none;
+}
+
+.cta-stats{
+  display:grid;
+  grid-template-columns: repeat(2, minmax(0, 140px));
+  gap: 16px;
+  justify-content:center;
+}
+
+.stat-box{
+  background: rgba(255,255,255,.12);
+  border: 1px solid rgba(255,255,255,.12);
+  border-radius: 18px;
+  padding: 18px 16px;
+  text-align:center;
+  backdrop-filter: blur(6px);
+}
+
+.stat-num{
+  font-size: 32px;
+  font-weight: 900;
+  color:#fff;
+  line-height:1.0;
+  margin-bottom: 8px;
+}
+
+.stat-label{
+  font-size: 12px;
+  font-weight: 800;
+  color: rgba(255,255,255,.82);
+}
+
+.cta-copy{
+  text-align:right;
+  position:relative;
+  z-index:1;
+}
+
+.cta-copy h3{
+  margin:0 0 10px;
+  font-size: 42px;
+  font-weight: 900;
+  color:#fff;
+  letter-spacing:-0.4px;
+}
+
+.cta-copy p{
+  margin: 0 0 24px;
+  max-width: 520px;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 2.0;
+  color: rgba(255,255,255,.86);
+}
+
+.cta-btn{
+  height: 52px;
+  padding: 0 20px;
+  border-radius: 16px;
+  border: none;
+  background:#fff;
+  color:#5b21b6;
+  font-family: inherit;
+  font-weight: 900;
+  font-size: 15px;
+  display:inline-flex;
+  align-items:center;
+  gap: 10px;
+  box-shadow: 0 16px 30px rgba(0,0,0,.20);
+  cursor:pointer;
+}
+
+/* ===== Footer ===== */
+.footer{
+  margin-top: 34px;
+  background: #0b1220;
+  color: rgba(255,255,255,.86);
+}
+
+.footer-inner{
+  max-width: var(--container);
+  margin: 0 auto;
+  padding: 40px 18px;
+  display:grid;
+  grid-template-columns: 1.25fr .9fr .9fr .7fr;
+  gap: 26px;
+  align-items:start;
+}
+
+.f-brand{
+  display:flex;
+  align-items:center;
+  justify-content:flex-end;
+  gap: 10px;
+  color:#fff;
+  font-weight: 900;
+  font-size: 20px;
+  margin-bottom: 10px;
+}
+
+.f-brand .f-logo{
+  width:38px; height:38px;
+  border-radius: 12px;
+  background: linear-gradient(145deg, #5b9bff, #8b5cf6);
+  display:grid;
+  place-items:center;
+}
+
+.f-brand .f-logo i{ color:#0b1220; font-size:16px; }
+
+.f-desc{
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 2.0;
+  color: rgba(255,255,255,.70);
+}
+
+.f-col h4{
+  margin: 0 0 14px;
+  font-size: 14px;
+  font-weight: 900;
+  color:#fff;
+}
+
+.f-links{
+  display:flex;
+  flex-direction:column;
+  gap: 10px;
+}
+
+.f-links a{
+  text-decoration:none;
+  color: rgba(255,255,255,.72);
+  font-weight: 800;
+  font-size: 13px;
+}
+.f-links a:hover{ color:#fff; }
+
+.f-contact{
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 2.1;
+  color: rgba(255,255,255,.72);
+}
+
+.f-social{
+  display:flex;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.social-pill{
+  width: 40px; height: 40px;
+  border-radius: 999px;
+  background: rgba(255,255,255,.10);
+  border: 1px solid rgba(255,255,255,.12);
+  display:grid;
+  place-items:center;
+  color:#fff;
+  font-weight: 900;
+}
+
+/* Responsive */
+@media (max-width: 1024px){
+  .cta-inner{
+    grid-template-columns: 1fr;
+    padding: 28px 20px;
+    border-radius: 26px;
+  }
+  .cta-copy{ text-align:center; }
+  .cta-copy h3{ font-size: 32px; }
+  .cta-stats{ justify-content:center; }
+  .footer-inner{
+    grid-template-columns: 1fr;
+    text-align:center;
+  }
+  .f-brand{ justify-content:center; }
+  .f-social{ justify-content:center; }
+}
+@media (max-width: 640px){
+  /* 1) نوار بالا اجازه Wrap داشته باشه */
+  .nav-inner{
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  /* 2) اکشن‌ها برن ردیف بعد و خوش‌فرم بشن */
+  .nav-actions{
+    width: 100%;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px;
+  }
+
+  /* 3) اندازه دکمه‌ها موبایلی */
+  .btn-pill{
+    height: 40px;
+    font-size: 12px;
+    padding: 0 12px;
+    gap: 8px;
+    white-space: nowrap;
+  }
+
+  /* 4) دوتا دکمه اصلی (تعیین سطح + حق تدریس) تمام‌عرض و مرتب */
+  .btn-pill.primary{
+    flex: 1 1 100%;
+    justify-content: center;
+  }
+
+  /* 5) پنل کاربری نصف‌عرض (یا کوچک‌تر) */
+  .btn-pill:not(.primary){
+    flex: 1 1 calc(50% - 10px);
+    justify-content: center;
+  }
+}
+
+
+
+  </style>
+</head>
+
+<body>
+  <!-- NAVBAR -->
+  <header class="nav">
+    <div class="nav-inner">
+      <div class="brand">
+        <span class="logo"><i class="fa-solid fa-book-open"></i>
+</span>
+        آموزشگاه ما
+      </div>
+
+      <nav class="menu" aria-label="منو">
+        <a href="#">خانه</a>
+        <a href="#">دوره‌ها</a>
+        <a href="#">پنل من</a>
+        <a href="#">درباره ما</a>
+      </nav>
+
+      <div class="nav-actions">
+
+        <a class="btn-pill primary" href=" {% url 'institution:start_test' %}">
+          تعیین سطح هوشمند
+          <i class="fa-solid fa-wand-magic-sparkles"></i>
+        </a>
+        <div class="btn-pill primary">
+          درخواست حق تدریس
+          <i class="fa-solid fa-chalkboard-user"></i>
+
+        </div>
+          {% if user.is_authenticated %}
+          <a class="btn-pill" style="text-decoration:none" href="{% url 'institution:student_dashboard' %}">
+          پنل کاربری
+          <i class="fa-solid fa-grid-2"></i>
+        </a>
+          {% endif %}
+
+      {% if not user.is_authenticated %}
+          <a class="btn-pill" style="text-decoration:none" href="{% url 'accounts:login' %}">
+          ثبت نام/ورود
+          <i class="fa-solid fa-grid-2"></i>
+        </a>
+          {% endif %}
+      </div>
+    </div>
+  </header>
+
+  <!-- HERO -->
+  <main class="hero">
+    <!-- LEFT (Image placeholder only) -->
+    <section class="hero-left" aria-label="تصویر">
+      <div class="frame">
+        <div class="frame-inner">
+          <div class="image-ph">
+            جای خالی تصویر (Placeholder)
+            <small>بعداً عکس واقعی را جایگزین کنید</small>
+          </div>
+
+          <div class="badge top-left">
+            <div class="b-txt">
+              <b>۴.۹/۵</b>
+              <span>رضایت دانشجویان</span>
+            </div>
+            <div class="b-ico"><i class="fa-solid fa-star"></i></div>
+          </div>
+
+          <div class="badge bottom-right">
+            <div class="b-txt">
+              <b>۵۰۰۰+</b>
+              <span>فارغ‌التحصیل موفق</span>
+            </div>
+            <div class="b-ico blue"><i class="fa-solid fa-shield-check"></i></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT (Text panel) -->
+    <section class="hero-right" aria-label="متن معرفی">
+      <div class="tag">
+        ترم جدید بهار ۱۴۰۴
+        <span class="dot"></span>
+      </div>
+
+      <h1 class="title">
+        مسیر یادگیری زبان،
+        <br />
+        <span class="accent">هوشمند</span> و اختصاصی برای شما
+      </h1>
+
+      <p class="desc">
+        در «آموزشگاه ما»، با استفاده از تست تعیین سطح هوش مصنوعی، دقیق‌ترین مسیر یادگیری را
+        برای شما طراحی می‌کنیم. مهارت‌های خود را بسنجید و در کلاس‌هایی که دقیقاً برای شما
+        ساخته شده شرکت کنید.
+      </p>
+
+      <div class="cta">
+        <button class="btn primary" type="button">
+          شروع تعیین سطح رایگان
+          <i class="fa-solid fa-brain"></i>
+        </button>
+
+        <button class="btn" type="button">
+          مشاهده دوره‌ها
+          <i class="fa-solid fa-arrow-left"></i>
+        </button>
+      </div>
+
+      <div class="features">
+        <div class="feat">
+          <span class="check"><i class="fa-solid fa-check"></i></span>
+          اساتید بین‌المللی
+        </div>
+        <div class="feat">
+          <span class="check"><i class="fa-solid fa-check"></i></span>
+          کلاس‌های آنلاین تعاملی
+        </div>
+        <div class="feat">
+          <span class="check"><i class="fa-solid fa-check"></i></span>
+          مدرک معتبر
+        </div>
+      </div>
+    </section>
+  </main>
+  <section class="steps" id="how-to-start">
+  <div class="steps-head">
+    <h2>چگونه شروع کنم؟</h2>
+    <p>مسیر یادگیری شما در سه مرحله ساده آغاز می‌شود</p>
+  </div>
+
+  <div class="steps-grid">
+    <!-- Card 1 -->
+    <div class="step-card">
+      <div class="step-ico green">
+        <i class="fa-solid fa-book-open"></i>
+
+      </div>
+      <div class="step-title">شروع کلاس اختصاصی</div>
+      <p class="step-desc">
+        در کلاس‌های آنلاین با اساتید حرفه‌ای ثبت‌نام کنید و یادگیری را شروع کنید.
+      </p>
+    </div>
+
+    <!-- Card 2 -->
+    <div class="step-card">
+      <div class="step-ico blue">
+        <i class="fa-regular fa-circle-check"></i>
+      </div>
+      <div class="step-title">تحلیل و پیشنهاد</div>
+      <p class="step-desc">
+        هوش مصنوعی نقاط قوت و ضعف شما را تحلیل کرده و مناسب‌ترین سطح را پیشنهاد می‌دهد.
+      </p>
+    </div>
+
+    <!-- Card 3 -->
+    <div class="step-card">
+      <div class="step-ico purple">
+        <i class="fa-solid fa-brain"></i>
+      </div>
+      <div class="step-title">تعیین سطح هوشمند</div>
+      <p class="step-desc">
+        با پاسخ به سوالات تطبیقی، سطح دقیق Listening و Reading و Writing خود را بسنجید.
+      </p>
+    </div>
+  </div>
+</section>
+<section class="assessment">
+  <!-- Left: Image placeholder -->
+  <div class="assess-image">
+    <div class="assess-frame">
+      <div class="assess-ph">
+        جای خالی تصویر<br>
+        <small>(تصویر بعداً جایگزین می‌شود)</small>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right: Content -->
+  <div class="assess-content">
+    <h2>
+      ارزیابی دقیق مهارت‌های<br>
+      <span>سه‌گانه اصلی</span>
+    </h2>
+
+    <p>
+      آزمون ما فقط یک تست چندگزینه‌ای ساده نیست. ما با تحلیل پاسخ‌های شما
+      در سه بخش مختلف، پروفایل زبانی کاملی برای شما می‌سازیم.
+    </p>
+
+    <!-- Reading -->
+    <div class="skill">
+      <div class="skill-icon blue">
+        <i class="fa-solid fa-book-open"></i>
+      </div>
+      <div class="skill-text">
+        <h4>مهارت خواندن (Reading)</h4>
+        <p>درک مطلب متون از ساده تا پیچیده و تخصصی.</p>
+      </div>
+    </div>
+
+    <!-- Listening -->
+    <div class="skill">
+      <div class="skill-icon purple">
+        <i class="fa-solid fa-headphones"></i>
+      </div>
+      <div class="skill-text">
+        <h4>مهارت شنیداری (Listening)</h4>
+        <p>تشخیص لهجه‌ها و درک مکالمات در سرعت‌های مختلف.</p>
+      </div>
+    </div>
+
+    <!-- Writing -->
+    <div class="skill">
+      <div class="skill-icon pink">
+        <i class="fa-solid fa-pen-nib"></i>
+      </div>
+      <div class="skill-text">
+        <h4>مهارت نوشتاری (Writing)</h4>
+        <p>ارزیابی ساختار جملات، گرامر و دایره لغات توسط AI.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== CTA BAND ===== -->
+<section class="cta-band">
+  <div class="cta-inner">
+    <!-- Left stats -->
+    <div class="cta-stats" aria-label="آمار">
+      <div class="stat-box">
+        <div class="stat-num">AI</div>
+        <div class="stat-label">تحلیل هوشمند</div>
+      </div>
+
+      <div class="stat-box">
+        <div class="stat-num">24/7</div>
+        <div class="stat-label">دسترسی آنلاین</div>
+      </div>
+
+      <div class="stat-box">
+        <div class="stat-num">۹۸٪</div>
+        <div class="stat-label">رضایت کاربر</div>
+      </div>
+
+      <div class="stat-box">
+        <div class="stat-num">۱۰۰+</div>
+        <div class="stat-label">استاد مجرب</div>
+      </div>
+    </div>
+
+    <!-- Right copy -->
+    <div class="cta-copy">
+      <h3>آماده تغییر آینده خود هستید؟</h3>
+      <p>
+        همین حالا در آزمون تعیین سطح رایگان شرکت کنید تا بهترین کلاس را برای شما پیدا کنیم.
+        یادگیری زبان هیچ‌وقت اینقدر هوشمند نبوده است.
+      </p>
+
+      <button class="cta-btn" type="button">
+        شروع رایگان
+        <i class="fa-solid fa-arrow-left"></i>
+      </button>
+    </div>
+  </div>
+</section>
+
+<!-- ===== FOOTER ===== -->
+<footer class="footer">
+  <div class="footer-inner">
+    <!-- Brand -->
+    <div>
+      <div class="f-brand">
+        آموزشگاه ما
+        <span class="f-logo"><i class="fa-solid fa-book-open"></i></span>
+      </div>
+      <p class="f-desc">
+        با استفاده از هوش مصنوعی و متدهای روز دنیا، زبان جدید را سریع‌تر و دقیق‌تر یاد بگیرید.
+        تعیین سطح دقیق، کلاس‌های تعاملی و اساتید مجرب.
+      </p>
+    </div>
+
+    <!-- Useful links -->
+    <div class="f-col">
+      <h4>لینک‌های مفید</h4>
+      <div class="f-links">
+        <a href="#">آزمون تعیین سطح</a>
+        <a href="#">لیست کلاس‌ها</a>
+        <a href="#">پنل کاربری</a>
+      </div>
+    </div>
+
+    <!-- Contact -->
+    <div class="f-col">
+      <h4>تماس با ما</h4>
+      <div class="f-contact">
+        تهران، خیابان ولیعصر، بالاتر از پارک ساعی<br>
+        ۰۲۱-۸۸۸۸۸۸۸۸
+      </div>
+    </div>
+
+    <!-- Social -->
+    <div class="f-col">
+      <h4>شبکه‌های اجتماعی</h4>
+      <div class="f-social">
+        <a class="social-pill" href="#" aria-label="LinkedIn">LN</a>
+        <a class="social-pill" href="#" aria-label="Instagram">IG</a>
+      </div>
+    </div>
+  </div>
+</footer>
+
+
+
+</body>
+</html>

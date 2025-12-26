@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>پروفایل مدرس</title>
+
+  <!-- Persian font (CDN) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+
+  <!-- Icons (CDN) -->
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet" />
+
+  <style>
+    :root{
+      --bg1:#eef3ff;
+      --bg2:#f7f4ff;
+      --ink:#0f172a;
+      --muted:#6b7280;
+
+      --p1:#5b4bff;
+      --p2:#7c3aed;
+
+      --card:#ffffff;
+      --field:#f3f6fb;
+      --stroke:#e8eef7;
+      --shadow: 0 24px 70px rgba(15, 23, 42, .10);
+      --radius: 26px;
+    }
+
+    *{ box-sizing:border-box; }
+
+    html, body
+
+    body{
+      margin:0;
+      font-family:"Vazirmatn", system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      color:var(--ink);
+
+      /* یک‌دست و شیک */
+      background:
+        radial-gradient(900px 520px at 50% -10%, rgba(124,58,237,0.12), transparent 60%),
+        linear-gradient(180deg, #c2b8ef 0%, #7db4fd 40%, #fdfdfd 100%);
+
+      min-height:100vh;
+      overflow-x:hidden;
+      padding-bottom: 24px;
+    }
+
+    /* top small title (like screenshot) */
+    .top-title{
+      height:54px;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      font-size:14px;
+      color:#111827;
+      opacity:.9;
+    }
+
+    .wrap{
+      min-height: calc(100vh - 54px);
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 10px 16px 40px;
+      display:flex;
+      justify-content:center;
+      align-items:flex-start;
+    }
+
+    .card{
+      width: min(540px, 100%);
+      border-radius: 32px;
+      background: var(--card);
+      box-shadow: var(--shadow);
+      border: 1px solid rgba(226,232,240,.9);
+      overflow:hidden;
+      position: relative;
+    }
+
+    /* purple header */
+    .card-head{
+      height: 170px;
+      padding: 18px 22px;
+      color:#fff;
+      background: linear-gradient(135deg, var(--p2), var(--p1));
+      position: relative;
+    }
+    .card-head::before{
+      content:"";
+      position:absolute;
+      inset:0;
+      background:
+        radial-gradient(240px 240px at 85% 35%, rgba(255,255,255,.14), transparent 60%),
+        radial-gradient(220px 220px at 15% 55%, rgba(255,255,255,.12), transparent 62%);
+      pointer-events:none;
+    }
+    .head-label{
+      position:relative;
+      font-weight:800;
+      letter-spacing:.8px;
+      font-size:12px;
+      opacity:.85;
+      text-transform:uppercase;
+    }
+
+    /* avatar stack */
+    .avatar-stack{
+      position:absolute;
+      left: 0;
+      right: 0;
+      top: 86px;
+      display:flex;
+      justify-content:center;
+      pointer-events:none;
+    }
+
+    .avatar-ring{
+      width: 116px;
+      height: 116px;
+      border-radius: 999px;
+      background: rgba(255,255,255,.22);
+      display:grid;
+      place-items:center;
+      border: 4px solid rgba(255,255,255,.35);
+      box-shadow: 0 18px 40px rgba(2,6,23,.18);
+    }
+    .avatar{
+      width: 92px;
+      height: 92px;
+      border-radius: 999px;
+      background:
+        radial-gradient(circle at 30% 30%, #fff, #e5e7eb 55%, #cbd5e1 100%);
+      display:grid;
+      place-items:center;
+      overflow:hidden;
+    }
+    .avatar i{
+      font-size: 44px;
+      color:#64748b;
+    }
+
+    .badge-level{
+      position:absolute;
+      top: 108px;
+      transform: translateY(68px);
+      display:flex;
+      justify-content:center;
+      width:100%;
+      pointer-events:none;
+    }
+    .badge-level span{
+      background: #f59e0b;
+      color:#111827;
+      font-weight:900;
+      font-size:11px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      box-shadow: 0 14px 30px rgba(245,158,11,.25);
+      border: 2px solid rgba(255,255,255,.75);
+    }
+
+    .body{
+      padding: 92px 26px 22px; /* space for avatar */
+    }
+
+    .name{
+      text-align:center;
+      font-size: 26px;
+      font-weight: 900;
+      margin: 8px 0 4px;
+      color:#0b1220;
+    }
+
+    .sub{
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      gap:10px;
+      color: var(--p2);
+      font-weight: 800;
+      font-size: 13px;
+      margin-bottom: 18px;
+    }
+    .sub i{
+      color: var(--p2);
+      opacity:.9;
+    }
+
+    .grid{
+      display:grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px 16px;
+      margin-top: 6px;
+    }
+
+    .field{
+      display:flex;
+      flex-direction:column;
+      gap: 8px;
+    }
+    .field label{
+      font-size: 13px;
+      color:#374151;
+      font-weight: 800;
+      padding-inline: 4px;
+    }
+
+    .control{
+      position:relative;
+      height: 52px;
+      border-radius: 14px;
+      background: var(--field);
+      border: 1px solid rgba(226,232,240,.95);
+      display:flex;
+      align-items:center;
+      padding: 0 14px 0 44px; /* space for icon */
+      box-shadow: 0 10px 18px rgba(2,6,23,.03) inset;
+      
+    }
+
+    .control input{
+      width:100%;
+      height:100%;
+      border:0;
+      outline:0;
+      background:transparent;
+      font-family: inherit;
+      font-size: 14px;
+      color:#111827;
+      font-weight: 700;
+      direction: rtl;
+    }
+
+    .control .ico{
+      position:absolute;
+      left: 12px;
+      width: 30px;
+      height: 30px;
+      border-radius: 10px;
+      display:grid;
+      place-items:center;
+      color:#94a3b8;
+      
+    }
+
+    .control input:disabled{
+      color:#64748b;
+      -webkit-text-fill-color:#64748b;
+      opacity:1;
+      cursor:not-allowed;
+    }
+
+    .span2{ grid-column: 1 / -1; }
+
+    /* editable highlight (phone/email/bank) */
+    .editable .control{
+      background:#ffffff;
+      border: 1px solid rgba(124,58,237,.22);
+      box-shadow:
+        0 0 0 4px rgba(124,58,237,.06),
+        0 10px 18px rgba(2,6,23,.03) inset;
+    }
+    .editable .control .ico{
+      color:#8b9db5;
+    }
+    .editable .control input{
+      color:#0f172a;
+    }
+
+    .btn{
+      margin-top: 18px;
+      width: 100%;
+      height: 60px;
+      border: 0;
+      border-radius: 16px;
+      background: linear-gradient(135deg, #3f37ff, #6d28d9);
+      color:#fff;
+      font-family: inherit;
+      font-weight: 900;
+      font-size: 16px;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      gap: 10px;
+      cursor:pointer;
+      box-shadow: 0 20px 40px rgba(109,40,217,.22);
+    }
+    .btn i{ opacity:.95; }
+
+    .footer{
+      text-align:center;
+      color:#9aa4b2;
+      font-size:12px;
+      padding: 18px 10px 22px;
+      background: transparent;
+    }
+
+    @media (max-width: 560px){
+      .card-head{ height: 160px; }
+      .body{ padding: 88px 18px 18px; }
+      .grid{ grid-template-columns: 1fr; }
+      .span2{ grid-column: auto; }
+      .name{ font-size: 22px; }
+      .btn{ height: 56px; font-size: 15px; }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="top-title">پورتال مدرس</div>
+
+  <div class="wrap">
+    <div class="card">
+
+      <div class="card-head">
+        <div class="head-label">TEACHER PORTAL</div>
+
+        <div class="avatar-stack">
+          <div class="avatar-ring">
+            <div class="avatar">
+              <!-- ✅ آیکون مخصوص معلم (رایگان) -->
+              <i class="fa-solid fa-chalkboard-user"></i>
+            </div>
+          </div>
+        </div>
+
+        <div class="badge-level">
+          <span>TEACHER</span>
+        </div>
+      </div>
+
+      <div class="body">
+        <div class="name">{{ teacher.user.first_name}} {{ teacher.user.last_name}}</div>
+
+        <div class="sub">
+          <span>مدرس دوره انگلیسی</span>
+          <i class="fa-solid fa-circle-dot"></i>
+        </div>
+        <form method="POST" action="{% url 'institution:teacher_profile' %}">
+        <div class="grid">
+
+          <!-- نام (غیرفعال) -->
+          <div class="field">
+            <label>نام</label>
+            <div class="control">
+              <input type="text" value="{{ teacher.user.first_name}}" disabled />
+              <span class="ico"><i class="fa-solid fa-user"></i></span>
+            </div>
+          </div>
+
+          <!-- نام خانوادگی (غیرفعال) -->
+          <div class="field">
+            <label>نام خانوادگی</label>
+            <div class="control">
+              <input type="text" value="{{ teacher.user.last_name}}" disabled />
+              <span class="ico"><i class="fa-solid fa-user"></i></span>
+            </div>
+          </div>
+
+          <!-- تخصص / نقش (غیرفعال) -->
+          <div class="field">
+            <label>نقش</label>
+            <div class="control">
+              <input type="text" value="مدرس" disabled />
+              <span class="ico"><i class="fa-solid fa-briefcase"></i></span>
+            </div>
+          </div>
+
+          <!-- کد مدرس (غیرفعال) -->
+          <div class="field">
+            <label>کد مدرس</label>
+            <div class="control">
+              <input type="text" value="TCH-{{ teacher.user.id}}" disabled />
+              <span class="ico"><i class="fa-solid fa-id-badge"></i></span>
+            </div>
+          </div>
+
+          <!-- شماره موبایل (قابل تغییر) -->
+          <div class="field span2 editable">
+            <label>شماره موبایل</label>
+            <div class="control">
+              <input type="tel" name="phone" value="{{ teacher.user.user_name}}" />
+              <span class="ico"><i class="fa-solid fa-phone"></i></span>
+            </div>
+          </div>
+
+          <!-- ایمیل (قابل تغییر) -->
+          <div class="field span2 editable">
+            <label>ایمیل</label>
+            <div class="control">
+              <input type="email" name="email" value="{{ teacher.user.email}}" />
+              <span class="ico"><i class="fa-solid fa-envelope"></i></span>
+            </div>
+          </div>
+            {% if not teacher.card_number %}
+          <!-- ✅ شماره حساب (قابل تغییر) -->
+          <div class="field span2 editable">
+            <label>شماره حساب</label>
+            <div class="control">
+              <input type="text" name="card_number" value="{{ teacher.card_number}}" inputmode="numeric" />
+              <span class="ico"><i class="fa-solid fa-building-columns"></i></span>
+            </div>
+          </div>
+            {% endif %}
+
+        {% if teacher.card_number %}
+
+          <div class="field span2">
+            <label>شماره حساب</label>
+            <div class="control">
+              <input type="text" name="card_number" value="{{ teacher.card_number}}" disabled/>
+              <span class="ico"><i class="fa-solid fa-building-columns"></i></span>
+            </div>
+          </div>
+        {% endif %}
+
+        </div>
+
+        <button class="btn" type="submit">
+          بروزرسانی پروفایل
+          <i class="fa-solid fa-floppy-disk"></i>
+        </button>
+        </form>
+
+        <div class="footer">
+          تمامی حقوق محفوظ است © ۱۴۰۴ — سیستم جامع مدیریت مدرسین
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

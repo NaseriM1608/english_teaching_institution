@@ -16,12 +16,13 @@ class TeacherInline(admin.StackedInline):
     model = Teacher
     can_delete = False
     extra = 0
+    search_fields = ['user__first_name', 'user__last_name']
 
 
 class CustomUserCreationForm(UserCreationForm):
     class Meta:
         model = User
-        fields = ('username', 'email', 'user_type')
+        fields = ('username', 'first_name', 'last_name', 'email', 'user_type')
 
 
 @admin.register(User)
@@ -32,7 +33,7 @@ class CustomUserAdmin(UserAdmin):
     add_fieldsets = (
         (None, {
             'classes': ('wide',),
-            'fields': ('username', 'email', 'user_type', 'password1', 'password2'),
+            'fields': ('username','first_name', 'last_name', 'email', 'user_type', 'password1', 'password2'),
         }),
     )
 
@@ -118,9 +119,9 @@ class RequestTeachingAdmin(admin.ModelAdmin):
 
 @admin.register(Student)
 class StudentAdmin(admin.ModelAdmin):
-    list_display = ['first_name', 'last_name', 'email', 'current_level', 'classroom']
+    list_display = ['first_name', 'last_name', 'email', 'current_level']
     list_filter = ['current_level', 'user__date_joined']
-    search_fields = ['user__first_name', 'user__last_name', 'classroom__room']
+    search_fields = ['user__first_name', 'user__last_name']
 
     def first_name(self, obj):
         return obj.user.first_name

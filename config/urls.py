@@ -23,4 +23,5 @@ urlpatterns = [
     path('admin/', admin.site.urls),
     path('accounts/',include(Accounts.urls)),
     path('institution/', include(Institution.urls)),
+    path('', include(Institution.urls))
 ]

@@ -69,3 +69,42 @@ class RequestPartnerForm(forms.ModelForm):
                 raise forms.ValidationError('End time must be after start time.')
 
         return cleaned_data
+
+
+from django import forms
+from .models import Class
+
+
+class ClassAdminForm(forms.ModelForm):
+    DAYS_OF_WEEK = [
+        ('saturday', 'شنبه'),
+        ('sunday', 'یکشنبه'),
+        ('monday', 'دوشنبه'),
+        ('tuesday', 'سه‌شنبه'),
+        ('wednesday', 'چهارشنبه'),
+        ('thursday', 'پنج‌شنبه'),
+        ('friday', 'جمعه'),
+    ]
+
+    days = forms.MultipleChoiceField(
+        choices=DAYS_OF_WEEK,
+        widget=forms.CheckboxSelectMultiple(),
+        required=False,
+        label='روزهای کلاس'
+    )
+
+    class Meta:
+        model = Class
+        fields = '__all__'
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if self.instance and self.instance.pk and self.instance.days:
+            self.initial['days'] = self.instance.days
+
+    def save(self, commit=True):
+        instance = super().save(commit=False)
+        instance.days = self.cleaned_data['days']
+        if commit:
+            instance.save()
+        return instance
