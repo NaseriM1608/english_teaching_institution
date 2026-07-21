@@ -1,4 +1,4 @@
-from django.urls import path, include
+from django.urls import path
 from Accounts.views import *
 
 app_name = 'accounts'
@@ -11,6 +11,9 @@ urlpatterns = [
     path('login/verify-otp/', verify_otp, name='verify_otp'),
     path('sign_up/send-signup-otp/', send_signup_otp, name='send_signup_otp'),
     path('sign_up/verify-signup-otp/', verify_signup_otp, name='verify_signup_otp'),
-    path('institution/', include('Institution.urls')),
+    path('login_with_pass/', login_page, name='login_with_pass'),
+    path('sign_up_with_pass/', signup_page, name='sign_up_with_pass'),
+    path('login_verify', login_view, name='login_verify'),
+    path('sign_up_verify', signup_view, name='sign_up_verify')
 
 ]

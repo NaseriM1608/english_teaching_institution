@@ -1,0 +1,131 @@
+{% extends 'shell/base_b.html' %}
+{% load jalali %}
+{% block title %}داشبورد کلاس | {{ classroom.name }}{% endblock %}
+
+{% block content %}
+{# REQUIREMENT 1: class header card #}
+<div class="card" style="margin-bottom:16px">
+  <div class="page-head" style="margin-bottom:8px">
+    <div>
+      <h1 style="margin:0">{{ classroom.name }}</h1>
+      <p class="muted" style="margin:0">{{ days_display }}، ساعت <span dir="ltr">{{ time_display }}</span></p>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <a class="btn btn-primary" target="_blank" rel="noopener" href="{{ classroom.meeting_link }}">
+        <i class="fa-solid fa-video" aria-hidden="true"></i> ورود به کلاس
+      </a>
+      <a class="btn btn-secondary" href="{% url 'institution:take_attendance' class_id=classroom.id %}">
+        <i class="fa-solid fa-clipboard-user" aria-hidden="true"></i> حضور و غیاب
+      </a>
+    </div>
+  </div>
+</div>
+
+<div class="grid-2" style="align-items:start">
+  <div>
+    {# REQUIREMENT 2: student roster from the shaped `students` list #}
+    <div class="card">
+      <h3>دانش‌آموزان</h3>
+      <table class="ds-table">
+        <thead>
+          <tr><th scope="col">دانش‌آموز</th><th scope="col">نمره نهایی</th><th scope="col"></th></tr>
+        </thead>
+        <tbody>
+          {% for student in students %}
+            <tr>
+              <td>
+                <span class="avatar" aria-hidden="true" style="width:32px;height:32px;font-size:14px;flex-basis:32px">{{ student.first_letter }}</span>
+                {{ student.name }}
+              </td>
+              <td>
+                {% if student.final_grade is not None %}
+                  {{ student.final_grade|floatformat:1 }}
+                {% else %}
+                  <span class="badge badge-outline">نمره‌ای ثبت نشده</span>
+                {% endif %}
+              </td>
+              <td>
+                <a class="btn btn-secondary btn-sm"
+                   href="{% url 'institution:get_student_scores' student_id=student.id class_id=classroom.id %}">ثبت نمرات</a>
+              </td>
+            </tr>
+          {% empty %}
+            <tr><td colspan="3"><div class="empty-state">دانش‌آموزی در این کلاس ثبت‌نام نکرده است</div></td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div>
+    {# REQUIREMENT 4: exams panel — edit lock follows the has_results annotation #}
+    <div class="card">
+      <div class="page-head" style="margin-bottom:8px">
+        <h3 style="margin:0">آزمون‌ها</h3>
+        {% if exams|length < 2 %}
+          <a class="btn btn-primary btn-sm" href="{% url 'institution:create_exam' classroom_id=classroom.id %}">ایجاد آزمون</a>
+        {% endif %}
+      </div>
+      {% for exam in exams %}
+        <div class="row-item">
+          <div style="flex:1">
+            <b>{{ exam.name }}</b>
+            <span class="badge badge-outline">{{ exam.get_exam_type_display }}</span>
+            <div class="muted" style="font-size:12.5px">{{ exam.scheduled_date|jdatetime_full }}</div>
+          </div>
+          {% if exam.has_results %}
+            <span class="badge badge-warning">دارای نتیجه؛ غیرقابل ویرایش</span>
+            <a class="btn btn-secondary btn-sm" href="{% url 'institution:exam_answers' exam_id=exam.id %}">مشاهده پاسخ‌ها</a>
+            <a class="btn btn-secondary btn-sm" href="{% url 'institution:exam_writing_answers' exam_id=exam.id %}">تصحیح نوشتاری</a>
+          {% else %}
+            <a class="btn btn-secondary btn-sm" href="{% url 'institution:edit_exam' exam.id %}">ویرایش</a>
+          {% endif %}
+        </div>
+      {% empty %}
+        <div class="empty-state">هنوز آزمونی ساخته نشده است</div>
+      {% endfor %}
+    </div>
+
+    {# REQUIREMENT 3: announcements — composer + list (News.content max_length=100) #}
+    <div class="card">
+      <h3>اطلاعیه‌ها</h3>
+      <form method="POST">
+        {% csrf_token %}
+        <input type="hidden" name="create_news" value="1">
+        <div class="field">
+          <label for="news_content">اطلاعیه جدید</label>
+          <textarea id="news_content" name="news_content" maxlength="100" style="min-height:72px"
+                    aria-describedby="charLeft"></textarea>
+          <span class="help" id="charLeft">100 کاراکتر باقی‌مانده</span>
+        </div>
+        <button type="submit" class="btn btn-primary btn-sm">انتشار</button>
+      </form>
+      <div class="row-list" style="margin-top:12px">
+        {% for news in news_list %}
+          <div class="row-item">
+            <i class="fa-regular fa-bell" aria-hidden="true" style="color:var(--accent)"></i>
+            <div>
+              <div>{{ news.content }}</div>
+              <div class="muted" style="font-size:12.5px">{{ news.written_date|jdate }}</div>
+            </div>
+          </div>
+        {% empty %}
+          <div class="empty-state">اطلاعیه‌ای منتشر نشده</div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  var ta = document.getElementById('news_content');
+  var left = document.getElementById('charLeft');
+  ta.addEventListener('input', function () {
+    left.textContent = (100 - ta.value.length) + ' کاراکتر باقی‌مانده';
+  });
+});
+</script>
+{% endblock %}

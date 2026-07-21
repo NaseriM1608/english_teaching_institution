@@ -1,0 +1,139 @@
+{% extends 'shell/base_a.html' %}
+{% load jalali %}
+{% block title %}داشبورد دانش‌آموز{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <h1>سلام، <span class="mk">{{ student.user.first_name }}</span></h1>
+  <span class="badge badge-primary">سطح {{ student.current_level }}</span>
+</div>
+
+{# REQUIREMENT 1: running-exam banner — absent when no exam; disabled when already taken #}
+{% if exam %}
+<div class="exam-banner" role="status">
+  <i class="fa-solid fa-file-pen" aria-hidden="true" style="color:var(--warning);font-size:22px"></i>
+  <div style="flex:1">
+    <b>آزمون در حال برگزاری:</b> {{ exam.name }}
+  </div>
+  {% if exam_taken %}
+    <span class="badge badge-success">آزمون داده شد</span>
+  {% else %}
+    <a class="btn btn-primary" href="{% url 'institution:display_exam_mc_problems' exam_id=exam.id %}">شروع آزمون</a>
+  {% endif %}
+</div>
+{% endif %}
+
+<div class="grid-2" style="align-items:start">
+  <div>
+    {# REQUIREMENT 2: class card #}
+    <div class="card">
+      <h2>{{ classroom.name }}</h2>
+      <div class="row-item"><span class="muted">استاد:</span><span>{{ classroom.teacher.user.get_full_name }}</span></div>
+      <div class="row-item"><span class="muted">روزها:</span><span>{{ classroom.get_days_display }}</span></div>
+      <div class="row-item"><span class="muted">ساعت:</span><span>{{ classroom.time|time:"H:i" }}</span></div>
+      {% if can_join_now %}
+        <a class="btn btn-primary btn-block" style="margin-top:12px" target="_blank" rel="noopener"
+           href="{{ classroom.meeting_link }}"><i class="fa-solid fa-video" aria-hidden="true"></i> ورود به کلاس آنلاین</a>
+      {% else %}
+        <button type="button" class="btn btn-secondary btn-block" style="margin-top:12px" disabled
+                title="لینک جلسه از ۱۵ دقیقه پیش از شروع فعال می‌شود">
+          <i class="fa-regular fa-clock" aria-hidden="true"></i> جلسه ساعت {{ classroom.time|time:"H:i" }}
+        </button>
+      {% endif %}
+    </div>
+
+    {# REQUIREMENT 4: weekly schedule strip #}
+    <div class="card">
+      <h3>برنامه هفتگی</h3>
+      <div class="week-strip">
+        {% for day in weekly_schedule %}
+          <div class="session {% if day.has_session %}on{% else %}off{% endif %}">
+            <div>{{ day.day_name }}</div>
+            {% if day.has_session %}<div dir="ltr">{{ day.time }}</div>{% else %}<div>-</div>{% endif %}
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <div>
+    {# attendance rate (present / marked sessions) + partner status #}
+    <div class="card">
+      <h3>حضور و مشارکت</h3>
+      <div class="progress-bar" role="progressbar" aria-valuenow="{{ attendance_rate }}" aria-valuemin="0" aria-valuemax="100"
+           aria-label="درصد حضور در جلسات">
+        <div class="progress-fill" style="width:{{ attendance_rate }}%"></div>
+      </div>
+      <div class="row-item">
+        <span class="muted">حضور:</span>
+        {% if attendance_records.count %}
+          <span>{{ count }} از {{ attendance_records.count }} جلسه ({{ attendance_rate }}٪)</span>
+        {% else %}
+          <span class="muted">هنوز جلسه‌ای ثبت نشده است</span>
+        {% endif %}
+      </div>
+      {# REQUIREMENT 6: partner status chip #}
+      <div class="row-item">
+        <span class="muted">هم‌تمرین:</span>
+        {% if partner_request %}
+          {% if partner_request.status == 'P' %}
+            <span class="badge badge-warning">در انتظار هم‌تمرین</span>
+          {% else %}
+            <a class="badge badge-primary" href="{% url 'institution:partnership_dashboard' %}">مشاهده هم‌تمرین</a>
+          {% endif %}
+        {% else %}
+          <a class="badge" href="{% url 'institution:partner_up' %}">پیدا کردن هم‌تمرین</a>
+        {% endif %}
+      </div>
+    </div>
+
+    {# grades card: finalized exam totals + combined final grade #}
+    <div class="card">
+      <h3>نمرات من</h3>
+      <div class="row-item">
+        <span class="muted">میان‌ترم:</span>
+        {% if midterm_result %}
+          <span>{{ midterm_result.total_score|floatformat:0 }} از ۱۰۰</span>
+          <a class="badge" href="{% url 'institution:student_exam_answers' exam_result_id=midterm_result.id %}">مشاهده پاسخ‌ها</a>
+        {% else %}<span class="badge badge-outline">ثبت نشده</span>{% endif %}
+      </div>
+      <div class="row-item">
+        <span class="muted">پایان‌ترم:</span>
+        {% if final_result %}
+          <span>{{ final_result.total_score|floatformat:0 }} از ۱۰۰</span>
+          <a class="badge" href="{% url 'institution:student_exam_answers' exam_result_id=final_result.id %}">مشاهده پاسخ‌ها</a>
+        {% else %}<span class="badge badge-outline">ثبت نشده</span>{% endif %}
+      </div>
+      <div class="row-item">
+        <span class="muted">نمره نهایی:</span>
+        {% if final_grade is not None %}<span class="badge badge-primary">{{ final_grade|floatformat:0 }} از ۱۰۰</span>
+        {% else %}<span class="badge badge-outline">در انتظار آزمون</span>{% endif %}
+      </div>
+      {% if final_grade is not None %}
+        <a class="btn btn-secondary btn-sm btn-block" style="margin-top:12px" href="{% url 'institution:certificate' enrollment_id=enrollment.id %}">
+          <i class="fa-solid fa-award" aria-hidden="true"></i> دریافت گواهی پایان دوره
+        </a>
+      {% endif %}
+    </div>
+
+    {# REQUIREMENT 5: news feed with empty state #}
+    <div class="card">
+      <h3>اطلاعیه‌های کلاس</h3>
+      {% for new in news %}
+        <div class="row-item">
+          <i class="fa-regular fa-bell" aria-hidden="true" style="color:var(--accent)"></i>
+          <div>
+            <div>{{ new.content }}</div>
+            <div class="muted" style="font-size:12.5px">{{ new.written_date|jdate }}</div>
+          </div>
+        </div>
+      {% empty %}
+        <div class="empty-state">
+          <i class="fa-regular fa-bell-slash" aria-hidden="true"></i>
+          اطلاعیه‌ای ثبت نشده است
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endblock %}

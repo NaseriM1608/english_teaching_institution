@@ -1,0 +1,372 @@
+{# Shared exam builder used by create_exam.html and edit_exam.html.
+   Params (via include ... with): form_action, exam_type_value (''|'M'|'F'),
+   scheduled_value ('' or 'Y-m-dTH:i'), locked (bool), questions_json (JSON string). #}
+
+{% comment %}
+Persian (Jalali) calendar for the exam schedule, replacing the browser's
+Gregorian native picker. Shows a Persian calendar; a hidden field still submits
+the Gregorian ISO string the server parses.
+{% endcomment %}
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/persian-datepicker@1.2.0/dist/css/persian-datepicker.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/persian-date@1.1.0/dist/persian-date.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/persian-datepicker@1.2.0/dist/js/persian-datepicker.min.js"></script>
+
+{{ questions_json|default:"[]"|json_script:"initial-questions" }}
+
+<form method="POST" id="examForm" enctype="multipart/form-data" action="{{ form_action }}">
+  {% csrf_token %}
+
+  {# meta bar: type + schedule; duration is fixed server-side (90) — text, not an input #}
+  <div class="card" style="margin-bottom:16px">
+    <div class="grid-2">
+      <div class="field">
+        <label for="examType">نوع آزمون</label>
+        <select id="examType" name="exam_type" {% if locked %}disabled{% endif %} required>
+          <option value="" {% if not exam_type_value %}selected{% endif %} disabled>انتخاب کنید</option>
+          <option value="M" {% if exam_type_value == 'M' %}selected{% endif %}>میان‌ترم</option>
+          <option value="F" {% if exam_type_value == 'F' %}selected{% endif %}>پایان‌ترم</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="scheduledDateDisplay">تاریخ و ساعت برگزاری</label>
+        <div style="display:flex;gap:8px">
+          {# Persian-calendar date (read-only: pick via the calendar) + time #}
+          <input type="text" id="scheduledDateDisplay" dir="rtl" readonly autocomplete="off"
+                 placeholder="تاریخ (تقویم شمسی)" {% if locked %}disabled{% endif %} style="flex:1">
+          <input type="time" id="scheduledTime" step="60" {% if locked %}disabled{% endif %} style="width:130px">
+        </div>
+        {# hidden field carries the Gregorian ISO the server parses #}
+        <input type="hidden" name="scheduled_date" id="scheduledDate" value="{{ scheduled_value }}">
+      </div>
+    </div>
+    <p class="help">مدت آزمون: ۹۰ دقیقه (ثابت)</p>
+  </div>
+
+  {% if not locked %}
+  {# add-question toolbar #}
+  <div class="card" style="margin-bottom:16px">
+    <div class="page-head" style="margin-bottom:8px">
+      <h3 style="margin:0">سوالات <span class="badge badge-primary" id="countBadge">0</span></h3>
+    </div>
+    <div class="chip-row">
+      <button type="button" class="btn btn-secondary btn-sm" data-add="mcq"><i class="fa-regular fa-circle-check" aria-hidden="true"></i> تستی</button>
+      <button type="button" class="btn btn-secondary btn-sm" data-add="writing"><i class="fa-solid fa-pen" aria-hidden="true"></i> نوشتاری</button>
+      <button type="button" class="btn btn-secondary btn-sm" data-add="reading"><i class="fa-solid fa-book-open" aria-hidden="true"></i> ریدینگ</button>
+      <button type="button" class="btn btn-secondary btn-sm" data-add="listening"><i class="fa-solid fa-headphones" aria-hidden="true"></i> لیسنینگ</button>
+    </div>
+  </div>
+  {% endif %}
+
+  <div role="alert" class="inline-alert" id="builderErr" hidden></div>
+
+  <div id="builder"></div>
+  <div class="card empty-state" id="emptyState">
+    <i class="fa-regular fa-file-lines" aria-hidden="true"></i>
+    هنوز سوالی اضافه نشده است
+  </div>
+
+  <input type="hidden" name="questions_data" id="questionsData">
+
+  {% if not locked %}
+    <button type="submit" class="btn btn-primary btn-block" id="btnSubmitBottom" style="margin-top:16px">ذخیره آزمون</button>
+  {% endif %}
+</form>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  var LOCKED = {% if locked %}true{% else %}false{% endif %};
+
+  // Persian (Jalali) calendar for the date + a plain time field for the clock.
+  // The visible inputs are Persian; the hidden #scheduledDate carries the
+  // Gregorian ISO the server parses (make_aware -> UTC). Latin digits in the
+  // ISO so fromisoformat works. Kept the date and time separate because the
+  // calendar's embedded time-picker desyncs the display and the value.
+  var schedDisplay = document.getElementById('scheduledDateDisplay');
+  var schedTime = document.getElementById('scheduledTime');
+  var schedHidden = document.getElementById('scheduledDate');
+  var selectedUnix = null;
+
+  function toLocalISO(d) {
+    function p(n) { return (n < 10 ? '0' : '') + n; }
+    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) +
+           'T' + p(d.getHours()) + ':' + p(d.getMinutes());
+  }
+
+  function recomputeSchedule() {
+    if (selectedUnix == null || !schedTime.value) { schedHidden.value = ''; return; }
+    var pd = new persianDate(selectedUnix);
+    var tm = schedTime.value.match(/^(\d{1,2}):(\d{1,2})$/);
+    var hh = tm ? +tm[1] : 0, mi = tm ? +tm[2] : 0;
+    schedHidden.value = toLocalISO(
+      new persianDate([pd.year(), pd.month(), pd.date(), hh, mi]).toDate());
+  }
+
+  if (schedDisplay && schedTime && schedHidden && !LOCKED &&
+      window.jQuery && window.persianDate && jQuery.fn.persianDatepicker) {
+
+    // Prefill (edit mode): split the stored Gregorian moment into a Jalali date
+    // string + an HH:mm time.
+    if (schedHidden.value) {
+      var existing = new Date(schedHidden.value);
+      if (!isNaN(existing)) {
+        var pex = new persianDate(existing);
+        schedDisplay.value = pex.format('YYYY/MM/DD');
+        function pad(n) { return (n < 10 ? '0' : '') + n; }
+        schedTime.value = pad(existing.getHours()) + ':' + pad(existing.getMinutes());
+        selectedUnix = pex.valueOf();
+      }
+    }
+
+    jQuery(schedDisplay).persianDatepicker({
+      format: 'YYYY/MM/DD',
+      initialValue: false,
+      autoClose: true,
+      observer: true,
+      calendarType: 'persian',
+      timePicker: { enabled: false },
+      onSelect: function (unix) { selectedUnix = unix; recomputeSchedule(); }
+    });
+    schedTime.addEventListener('input', recomputeSchedule);
+  }
+  var builder = document.getElementById('builder');
+  var emptyState = document.getElementById('emptyState');
+  var countBadge = document.getElementById('countBadge');
+  var errBox = document.getElementById('builderErr');
+  var form = document.getElementById('examForm');
+  var uid = 0;
+  var dirty = false;
+  var submitting = false;
+
+  function el(html) {
+    var t = document.createElement('template');
+    t.innerHTML = html.trim();
+    return t.content.firstChild;
+  }
+  function sync() {
+    var n = builder.querySelectorAll('.qcard').length;
+    if (countBadge) countBadge.textContent = n;
+    emptyState.style.display = n ? 'none' : '';
+  }
+  function showErr(msg) { errBox.textContent = msg; errBox.hidden = !msg; if (msg) errBox.scrollIntoView({block: 'center'}); }
+  function optRows(prefix, options, correct) {
+    var out = '';
+    for (var i = 0; i < 4; i++) {
+      out += '<div class="row-item" style="border:none;padding:4px 0">' +
+        '<label class="chip"><input type="radio" name="correct-' + prefix + '" value="' + i + '"' +
+        (i === (correct || 0) ? ' checked' : '') + '><span>صحیح</span></label>' +
+        '<input type="text" class="opt" dir="auto" aria-label="گزینه ' + (i + 1) + '" value="' +
+        (options && options[i] ? String(options[i]).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;') : '') + '">' +
+        '</div>';
+    }
+    return out;
+  }
+  function delBtn() {
+    return '<button type="button" class="btn btn-danger btn-sm del-card" aria-label="حذف سوال">حذف</button>';
+  }
+  function header(title) {
+    return '<div class="page-head" style="margin-bottom:8px"><h3 style="margin:0">' + title + '</h3>' + (LOCKED ? '' : delBtn()) + '</div>';
+  }
+
+  function addMcq(data) {
+    var card = el('<div class="qcard card" data-type="mcq" data-id="' + (data && data.id || '') + '" style="margin-bottom:16px">' +
+      header('سوال تستی') +
+      '<div class="field"><label>متن سوال</label><textarea class="q-text" dir="auto">' + '</textarea></div>' +
+      optRows(++uid, data && data.options, data && data.correct_answer) +
+      '</div>');
+    if (data && data.question_text) card.querySelector('.q-text').value = data.question_text;
+    builder.appendChild(card);
+  }
+
+  function addWriting(data) {
+    var card = el('<div class="qcard card" data-type="writing" data-id="' + (data && data.id || '') + '" style="margin-bottom:16px">' +
+      header('سوال نوشتاری') +
+      '<div class="field"><label>صورت سوال (پرامپت)</label><textarea class="q-prompt" dir="auto"></textarea></div>' +
+      '</div>');
+    if (data && data.prompt) card.querySelector('.q-prompt').value = data.prompt;
+    builder.appendChild(card);
+  }
+
+  function subQ(container, data) {
+    var sub = el('<div class="subq" data-id="' + (data && data.id || '') + '" style="border:1px solid var(--border);border-radius:8px;padding:12px;margin-top:12px">' +
+      '<div class="page-head" style="margin-bottom:4px"><b>زیرسوال</b>' + (LOCKED ? '' : '<button type="button" class="btn btn-secondary btn-sm del-sub">حذف زیرسوال</button>') + '</div>' +
+      '<div class="field"><label>متن سوال</label><textarea class="q-text" dir="auto"></textarea></div>' +
+      optRows(++uid, data && data.options, data && data.correct_answer) +
+      '</div>');
+    if (data && data.question_text) sub.querySelector('.q-text').value = data.question_text;
+    container.appendChild(sub);
+  }
+
+  function addReading(data) {
+    var card = el('<div class="qcard card" data-type="reading" data-id="' + (data && data.passage_id || '') + '" style="margin-bottom:16px">' +
+      header('ریدینگ') +
+      '<div class="field"><label>متن ریدینگ</label><textarea class="passage" dir="auto" style="min-height:140px"></textarea></div>' +
+      '<div class="subs"></div>' +
+      (LOCKED ? '' : '<button type="button" class="btn btn-secondary btn-sm add-sub" style="margin-top:8px">افزودن زیرسوال</button>') +
+      '</div>');
+    if (data && data.passage) card.querySelector('.passage').value = data.passage;
+    var subs = card.querySelector('.subs');
+    (data && data.sub_questions || []).forEach(function (sq) { subQ(subs, sq); });
+    if (!data) subQ(subs, null);
+    builder.appendChild(card);
+  }
+
+  function addListening(data) {
+    var fileName = 'audio_' + (++uid);
+    var hasAudio = !!(data && data.audio_url);
+    var card = el('<div class="qcard card" data-type="listening" data-id="' + (data && data.passage_id || '') + '" data-has-audio="' + (hasAudio ? '1' : '0') + '" style="margin-bottom:16px">' +
+      header('لیسنینگ') +
+      (hasAudio
+        ? '<div class="row-item"><i class="fa-solid fa-file-audio" aria-hidden="true"></i><span>' + (data.audio_filename || 'فایل فعلی') + '</span></div>' +
+          '<audio controls src="' + data.audio_url + '" style="width:100%"></audio>' +
+          (LOCKED ? '' : '<div class="field" style="margin-top:8px"><label>تعویض فایل (اختیاری)</label><input type="file" class="audio" name="' + fileName + '" accept="audio/*"></div>')
+        : '<div class="field"><label>فایل صوتی</label><input type="file" class="audio" name="' + fileName + '" accept="audio/*"></div>' +
+          '<audio controls class="preview-audio" style="width:100%" hidden></audio>') +
+      '<div class="subs"></div>' +
+      (LOCKED ? '' : '<button type="button" class="btn btn-secondary btn-sm add-sub" style="margin-top:8px">افزودن زیرسوال</button>') +
+      '</div>');
+    var subs = card.querySelector('.subs');
+    (data && data.sub_questions || []).forEach(function (sq) { subQ(subs, sq); });
+    if (!data) subQ(subs, null);
+    var file = card.querySelector('input.audio');
+    var preview = card.querySelector('.preview-audio');
+    if (file && preview) {
+      file.addEventListener('change', function () {
+        if (file.files.length) {
+          preview.src = URL.createObjectURL(file.files[0]);
+          preview.hidden = false;
+        }
+      });
+    }
+    builder.appendChild(card);
+  }
+
+  var adders = { mcq: addMcq, writing: addWriting, reading: addReading, listening: addListening };
+
+  document.querySelectorAll('[data-add]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      adders[btn.dataset.add](null);
+      dirty = true;
+      sync();
+    });
+  });
+
+  builder.addEventListener('click', function (e) {
+    var del = e.target.closest('.del-card');
+    if (del && confirm('این سوال حذف شود؟')) { del.closest('.qcard').remove(); dirty = true; sync(); return; }
+    var delSub = e.target.closest('.del-sub');
+    if (delSub && confirm('این زیرسوال حذف شود؟')) { delSub.closest('.subq').remove(); dirty = true; return; }
+    var addSub = e.target.closest('.add-sub');
+    if (addSub) { subQ(addSub.closest('.qcard').querySelector('.subs'), null); dirty = true; }
+  });
+  builder.addEventListener('input', function () { dirty = true; });
+
+  function readSub(sub) {
+    var opts = Array.prototype.map.call(sub.querySelectorAll('input.opt'), function (o) { return o.value.trim(); });
+    var correct = sub.querySelector('input[type=radio]:checked');
+    return {
+      id: sub.dataset.id ? parseInt(sub.dataset.id, 10) : undefined,
+      question_text: sub.querySelector('.q-text').value.trim(),
+      options: opts,
+      correct_answer: correct ? parseInt(correct.value, 10) : 0
+    };
+  }
+
+  // serialize the builder into the exact schema the server parses; null on validation error
+  function serialize() {
+    var out = [];
+    var cards = builder.querySelectorAll('.qcard');
+    for (var i = 0; i < cards.length; i++) {
+      var card = cards[i];
+      card.style.borderColor = '';
+      var type = card.dataset.type;
+      if (type === 'mcq') {
+        var q = readSub(card);
+        q.id = card.dataset.id ? parseInt(card.dataset.id, 10) : undefined;
+        if (!q.question_text || q.options.some(function (o) { return !o; })) {
+          card.style.borderColor = 'var(--danger)';
+          showErr('هر سوال تستی به متن سوال و ۴ گزینه کامل نیاز دارد.');
+          return null;
+        }
+        out.push({ type: 'mcq', id: q.id, question_text: q.question_text, options: q.options, correct_answer: q.correct_answer });
+      } else if (type === 'writing') {
+        var prompt = card.querySelector('.q-prompt').value.trim();
+        if (!prompt) { card.style.borderColor = 'var(--danger)'; showErr('صورت سوال نوشتاری نمی‌تواند خالی باشد.'); return null; }
+        out.push({ type: 'writing', id: card.dataset.id ? parseInt(card.dataset.id, 10) : undefined, prompt: prompt });
+      } else if (type === 'reading' || type === 'listening') {
+        var subs = Array.prototype.map.call(card.querySelectorAll('.subq'), readSub);
+        if (!subs.length) { card.style.borderColor = 'var(--danger)'; showErr('حداقل یک زیرسوال لازم است.'); return null; }
+        for (var j = 0; j < subs.length; j++) {
+          if (!subs[j].question_text || subs[j].options.some(function (o) { return !o; })) {
+            card.style.borderColor = 'var(--danger)';
+            showErr('هر زیرسوال به متن سوال و ۴ گزینه کامل نیاز دارد.');
+            return null;
+          }
+        }
+        if (type === 'reading') {
+          var passage = card.querySelector('.passage').value.trim();
+          if (!passage) { card.style.borderColor = 'var(--danger)'; showErr('متن ریدینگ نمی‌تواند خالی باشد.'); return null; }
+          out.push({ type: 'reading', id: card.dataset.id ? parseInt(card.dataset.id, 10) : undefined, passage: passage, sub_questions: subs });
+        } else {
+          var file = card.querySelector('input.audio');
+          var hasExisting = card.dataset.hasAudio === '1';
+          var hasNew = !!(file && file.files.length);
+          if (!hasExisting && !hasNew) {
+            card.style.borderColor = 'var(--danger)';
+            showErr('برای سوال لیسنینگ جدید، فایل صوتی الزامی است.');
+            return null;
+          }
+          out.push({
+            type: 'listening',
+            id: card.dataset.id ? parseInt(card.dataset.id, 10) : undefined,
+            audio_file_key: hasNew ? file.name : undefined,
+            has_existing_audio: hasExisting,
+            sub_questions: subs
+          });
+        }
+      }
+    }
+    // the edit view diffs by id/passage_id
+    return out.map(function (q) {
+      if ((q.type === 'reading' || q.type === 'listening') && q.id !== undefined) {
+        q.passage_id = q.id;
+      }
+      return q;
+    });
+  }
+
+  form.addEventListener('submit', function (e) {
+    if (LOCKED) { e.preventDefault(); return; }
+    showErr('');
+    // hidden date field has no native `required` (not focusable) — guard here.
+    if (schedHidden && !schedHidden.value) {
+      e.preventDefault();
+      showErr('لطفاً تاریخ و ساعت برگزاری را انتخاب کنید.');
+      return;
+    }
+    var qs = serialize();
+    if (qs === null) { e.preventDefault(); return; }
+    if (!qs.length) { e.preventDefault(); showErr('حداقل یک سوال به آزمون اضافه کنید.'); return; }
+    document.getElementById('questionsData').value = JSON.stringify(qs);
+    submitting = true;
+  });
+
+  // leave guard for unsaved work
+  window.addEventListener('beforeunload', function (e) {
+    if (dirty && !submitting && !LOCKED) { e.preventDefault(); e.returnValue = ''; }
+  });
+
+  // hydrate (edit mode): json_script double-encodes the JSON string → parse twice
+  try {
+    var raw = JSON.parse(document.getElementById('initial-questions').textContent);
+    var initial = typeof raw === 'string' ? JSON.parse(raw) : raw;
+    (initial || []).forEach(function (q) { adders[q.type] && adders[q.type](q); });
+    dirty = false;
+  } catch (err) { /* no initial questions */ }
+
+  if (LOCKED) {
+    builder.querySelectorAll('input, textarea, select, button').forEach(function (n) { n.disabled = true; });
+  }
+  sync();
+});
+</script>

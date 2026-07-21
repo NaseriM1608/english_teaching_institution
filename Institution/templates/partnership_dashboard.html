@@ -1,63 +1,93 @@
-<!DOCTYPE html>
-<html lang="fa" dir="rtl">
-<head>
-    <meta charset="UTF-8">
-    <title>داشبورد شریک</title>
-    <style>
-        body {
-            font-family: sans-serif;
-            background-color: #f2f2f2;
-            margin: 0;
-            padding: 0;
-        }
-        .container {
-            max-width: 600px;
-            margin: 50px auto;
-            background: #fff;
-            padding: 25px;
-            border-radius: 8px;
-            box-shadow: 0 0 8px rgba(0,0,0,0.1);
-        }
-        h1 {
-            text-align: center;
-            margin-bottom: 20px;
-        }
-        p {
-            font-size: 16px;
-        }
-        a.button {
-            display: block;
-            margin: 20px auto;
-            padding: 12px;
-            background-color: #2196F3;
-            color: white;
-            text-decoration: none;
-            border-radius: 5px;
-            text-align: center;
-        }
-        a.button:hover {
-            background-color: #1976D2;
-        }
-        .partner-info {
-            margin-top: 15px;
-            padding: 15px;
-            background-color: #f5f5f5;
-            border-radius: 5px;
-        }
-    </style>
-</head>
-<body>
-    <div class="container">
-        <div class="partner-info">
-            <p><strong>نام شریک:</strong> {{ partner.student2.user.first_name }} {{ partner.student2.user.last_name }}</p>
-            <p><strong>سطح:</strong> {{ partner.level }}</p>
+{% extends 'shell/base_a.html' %}
+{% load jalali %}
+{% block title %}هم‌تمرین من{% endblock %}
+
+{% block content %}
+{% if not partner_group %}
+  {# REQUIREMENT 1: guard state — nothing else renders #}
+  <div class="card empty-state" style="max-width:480px;margin:48px auto">
+    <i class="fa-solid fa-user-group" aria-hidden="true"></i>
+    <p>هنوز هم‌تمرینی ندارید.</p>
+    <a class="btn btn-primary" href="{% url 'institution:partner_up' %}">پیدا کردن هم‌تمرین</a>
+  </div>
+{% else %}
+  <h1>هم‌تمرین من</h1>
+
+  {# REQUIREMENT 2: match card pair with shared-day highlighting #}
+  <div class="grid-2" style="align-items:stretch">
+    <div class="card">
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px">
+        <span class="avatar" aria-hidden="true">{{ student.user.first_name|first|default:"ش" }}</span>
+        <div>
+          <h3 style="margin:0">{{ student.user.get_full_name }} <span class="muted">(شما)</span></h3>
+          <span class="badge badge-primary">سطح {{ student.current_level }}</span>
         </div>
-
-        <a class="button" href="{{ partner.meeting_link }}" target="_blank">
-            پیوستن به جلسه
-        </a>
-
-        <p>لطفاً در زمان مشخص شده به جلسه بپیوندید.</p>
+      </div>
+      <div class="chip-row">
+        {% if student.partner_request.saturday %}<span class="badge {% if partner.partner_request.saturday %}badge-primary{% else %}badge-outline{% endif %}">شنبه {% if partner.partner_request.saturday %}(مشترک){% endif %}</span>{% endif %}
+        {% if student.partner_request.sunday %}<span class="badge {% if partner.partner_request.sunday %}badge-primary{% else %}badge-outline{% endif %}">یکشنبه {% if partner.partner_request.sunday %}(مشترک){% endif %}</span>{% endif %}
+        {% if student.partner_request.monday %}<span class="badge {% if partner.partner_request.monday %}badge-primary{% else %}badge-outline{% endif %}">دوشنبه {% if partner.partner_request.monday %}(مشترک){% endif %}</span>{% endif %}
+        {% if student.partner_request.tuesday %}<span class="badge {% if partner.partner_request.tuesday %}badge-primary{% else %}badge-outline{% endif %}">سه‌شنبه {% if partner.partner_request.tuesday %}(مشترک){% endif %}</span>{% endif %}
+        {% if student.partner_request.wednesday %}<span class="badge {% if partner.partner_request.wednesday %}badge-primary{% else %}badge-outline{% endif %}">چهارشنبه {% if partner.partner_request.wednesday %}(مشترک){% endif %}</span>{% endif %}
+        {% if student.partner_request.thursday %}<span class="badge {% if partner.partner_request.thursday %}badge-primary{% else %}badge-outline{% endif %}">پنج‌شنبه {% if partner.partner_request.thursday %}(مشترک){% endif %}</span>{% endif %}
+        {% if student.partner_request.friday %}<span class="badge {% if partner.partner_request.friday %}badge-primary{% else %}badge-outline{% endif %}">جمعه {% if partner.partner_request.friday %}(مشترک){% endif %}</span>{% endif %}
+      </div>
+      {% if student.partner_request %}
+        <p class="muted" style="margin-top:8px" dir="ltr">{{ student.partner_request.start_time|time:"H:i" }} - {{ student.partner_request.end_time|time:"H:i" }}</p>
+      {% endif %}
     </div>
-</body>
-</html>
+
+    <div class="card">
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px">
+        <span class="avatar" aria-hidden="true">{{ partner.user.first_name|first|default:"ه" }}</span>
+        <div>
+          <h3 style="margin:0">{{ partner.user.get_full_name }}</h3>
+          <span class="badge badge-primary">سطح {{ partner_group.level }}</span>
+        </div>
+      </div>
+      <div class="chip-row">
+        {% if partner.partner_request.saturday %}<span class="badge {% if student.partner_request.saturday %}badge-primary{% else %}badge-outline{% endif %}">شنبه {% if student.partner_request.saturday %}(مشترک){% endif %}</span>{% endif %}
+        {% if partner.partner_request.sunday %}<span class="badge {% if student.partner_request.sunday %}badge-primary{% else %}badge-outline{% endif %}">یکشنبه {% if student.partner_request.sunday %}(مشترک){% endif %}</span>{% endif %}
+        {% if partner.partner_request.monday %}<span class="badge {% if student.partner_request.monday %}badge-primary{% else %}badge-outline{% endif %}">دوشنبه {% if student.partner_request.monday %}(مشترک){% endif %}</span>{% endif %}
+        {% if partner.partner_request.tuesday %}<span class="badge {% if student.partner_request.tuesday %}badge-primary{% else %}badge-outline{% endif %}">سه‌شنبه {% if student.partner_request.tuesday %}(مشترک){% endif %}</span>{% endif %}
+        {% if partner.partner_request.wednesday %}<span class="badge {% if student.partner_request.wednesday %}badge-primary{% else %}badge-outline{% endif %}">چهارشنبه {% if student.partner_request.wednesday %}(مشترک){% endif %}</span>{% endif %}
+        {% if partner.partner_request.thursday %}<span class="badge {% if student.partner_request.thursday %}badge-primary{% else %}badge-outline{% endif %}">پنج‌شنبه {% if student.partner_request.thursday %}(مشترک){% endif %}</span>{% endif %}
+        {% if partner.partner_request.friday %}<span class="badge {% if student.partner_request.friday %}badge-primary{% else %}badge-outline{% endif %}">جمعه {% if student.partner_request.friday %}(مشترک){% endif %}</span>{% endif %}
+      </div>
+      {% if partner.partner_request %}
+        <p class="muted" style="margin-top:8px" dir="ltr">{{ partner.partner_request.start_time|time:"H:i" }} - {{ partner.partner_request.end_time|time:"H:i" }}</p>
+      {% endif %}
+    </div>
+  </div>
+
+  {# REQUIREMENT 3: session card + REQUIREMENT 4: static pre-call checklist (no fake device check) #}
+  <div class="card" style="text-align:center;margin-top:16px">
+    <h3>جلسه آنلاین</h3>
+    <p class="muted">سطح {{ partner_group.level }}، تشکیل‌شده در {{ partner_group.created_at|jdate }}</p>
+    <p class="help">پیش از ورود، هدفون و میکروفون خود را آزمایش کنید و از اتصال اینترنت مطمئن شوید.</p>
+    <a class="btn btn-primary" target="_blank" rel="noopener" href="{{ partner_group.meeting_link }}"
+       aria-label="ورود به جلسه (در برگه جدید باز می‌شود)">
+      <i class="fa-solid fa-video" aria-hidden="true"></i> ورود به جلسه
+    </a>
+
+    {# REQUIREMENT 5: cancel — route now exists; POST + confirm; deletes both requests and the group #}
+    <form method="post" action="{% url 'institution:cancel_partnership' %}" id="cancelForm" style="margin-top:16px">
+      {% csrf_token %}
+      <button type="submit" class="btn btn-danger btn-sm">لغو هم‌تمرینی</button>
+    </form>
+  </div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  var form = document.getElementById('cancelForm');
+  if (form) {
+    form.addEventListener('submit', function (e) {
+      if (!confirm('هم‌تمرینی برای هر دو نفر لغو و درخواست‌ها حذف می‌شود. ادامه می‌دهید؟')) e.preventDefault();
+    });
+  }
+});
+</script>
+{% endblock %}

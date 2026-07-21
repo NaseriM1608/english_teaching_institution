@@ -1,0 +1,42 @@
+{% extends 'shell/base_b.html' %}
+{% block title %}داشبورد تدریس{% endblock %}
+
+{% block content %}
+<h1>داشبورد <span class="mk">تدریس</span></h1>
+
+{# stat tiles bound 1:1 to the aggregate view #}
+<div class="stat-grid">
+  <div class="stat"><span class="num">{{ sessions_today }}</span><span class="lbl">جلسات امروز</span></div>
+  <div class="stat"><span class="num">{{ weekly_hours }}</span><span class="lbl">ساعت تدریس هفتگی</span></div>
+  <div class="stat"><span class="num">{{ total_students }}</span><span class="lbl">کل دانش‌آموزان</span></div>
+  <div class="stat"><span class="num">{{ total_active }}</span><span class="lbl">دوره فعال</span></div>
+</div>
+
+<h2>جلسات امروز</h2>
+{% if today_sessions %}
+  <div class="grid-2">
+    {% for session in today_sessions %}
+      <div class="card">
+        <div class="page-head" style="margin-bottom:8px">
+          <h3 style="margin:0">{{ session.name }}</h3>
+          <span class="badge badge-primary">{{ session.level }}</span>
+        </div>
+        <div class="row-item"><span class="muted">ساعت:</span><span dir="ltr">{{ session.time }}</span></div>
+        <div class="row-item"><span class="muted">دانش‌آموزان:</span><span>{{ session.student_count }} نفر</span></div>
+        <div style="display:flex;gap:8px;margin-top:12px">
+          <a class="btn btn-primary" style="flex:1" target="_blank" rel="noopener" href="{{ session.meeting_link }}">
+            <i class="fa-solid fa-video" aria-hidden="true"></i> ورود به جلسه
+          </a>
+          <a class="btn btn-secondary" href="{% url 'institution:class_dashboard' session.id %}">داشبورد کلاس</a>
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+{% else %}
+  <div class="card empty-state">
+    <i class="fa-regular fa-calendar-check" aria-hidden="true"></i>
+    <p>امروز جلسه‌ای ندارید.</p>
+    <a class="btn btn-secondary" href="{% url 'institution:teacher_calendar' %}">مشاهده تقویم هفته</a>
+  </div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,16 @@
+{% extends "admin/change_form.html" %}
+{% load i18n admin_urls adminfa %}
+
+{# Persian breadcrumbs + a plain title. The form's help banner comes from
+   base.html (block page_help / extra_context form_help). #}
+
+{% block breadcrumbs %}
+<a href="{% url 'admin:index' %}">صفحه اصلی</a> &rsaquo;
+<a href="{% url 'admin:app_list' app_label=opts.app_label %}">{{ opts.app_label|fa_app }}</a> &rsaquo;
+<a href="{% url opts|admin_urlname:'changelist' %}">{{ opts|fa_model }}</a> &rsaquo;
+{% if add %}افزودن مورد جدید{% else %}ویرایش{% endif %}
+{% endblock %}
+
+{% block content_title %}
+  {% if add %}<h1>افزودن به بخش «{{ opts|fa_model }}»</h1>{% else %}<h1>ویرایش در بخش «{{ opts|fa_model }}»</h1>{% endif %}
+{% endblock %}

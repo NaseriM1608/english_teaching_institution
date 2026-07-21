@@ -1,0 +1,48 @@
+{% extends 'shell/base_b.html' %}
+{% block title %}کلاس‌های من{% endblock %}
+
+{% block content %}
+{# REQUIREMENT 1: four stat tiles, bound 1:1 #}
+<div class="stat-grid">
+  <div class="stat"><span class="num">{{ sessions_today }}</span><span class="lbl">جلسات امروز</span></div>
+  <div class="stat"><span class="num">{{ weekly_hours }}</span><span class="lbl">ساعت تدریس هفتگی</span></div>
+  <div class="stat"><span class="num">{{ total_students }}</span><span class="lbl">کل دانش‌آموزان</span></div>
+  <div class="stat"><span class="num">{{ total_active }}</span><span class="lbl">دوره فعال</span></div>
+</div>
+
+{# REQUIREMENT 3: count header #}
+<h2>کلاس‌های من ({{ courses_count }})</h2>
+
+<div class="grid-3">
+  {% for course in courses %}
+    {# REQUIREMENT 2: course card #}
+    <div class="card">
+      <div class="page-head" style="margin-bottom:8px">
+        <h3 style="margin:0">{{ course.name }}</h3>
+        <span class="badge badge-primary">{{ course.level }}</span>
+      </div>
+      <div class="row-item"><span class="muted">دانش‌آموزان:</span><span>{{ course.student_count }} دانش‌آموز</span></div>
+      <div class="row-item"><span class="muted">زمان:</span><span>{{ course.time_display }}</span></div>
+      <div class="row-item">
+        <span class="muted">جلسه بعدی:</span>
+        {% if course.next_session == 'امروز' %}
+          <span class="badge badge-primary">{{ course.next_session }}</span>
+        {% else %}
+          <span class="badge badge-outline">{{ course.next_session }}</span>
+        {% endif %}
+      </div>
+      <div style="display:flex;gap:8px;margin-top:12px">
+        <a class="btn btn-primary" style="flex:1" href="{% url 'institution:class_dashboard' course.id %}">داشبورد کلاس</a>
+        <a class="btn btn-secondary" target="_blank" rel="noopener" href="{{ course.meeting_link }}"
+           aria-label="ورود به جلسه (برگه جدید)"><i class="fa-solid fa-video" aria-hidden="true"></i></a>
+      </div>
+    </div>
+  {% empty %}
+    {# REQUIREMENT 4: empty state — class creation is admin-only, no create CTA #}
+    <div class="card empty-state" style="grid-column:1/-1">
+      <i class="fa-regular fa-folder-open" aria-hidden="true"></i>
+      <p>کلاسی به شما تخصیص داده نشده است.</p>
+    </div>
+  {% endfor %}
+</div>
+{% endblock %}

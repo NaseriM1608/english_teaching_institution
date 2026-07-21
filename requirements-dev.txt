@@ -1,0 +1,6 @@
+-r requirements.txt
+
+# Test tooling (see pytest.ini / config/test_settings.py)
+pytest==9.1.1
+pytest-django==4.12.0
+pytest-cov==7.1.0

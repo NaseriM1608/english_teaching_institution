@@ -1,53 +1,34 @@
-<!DOCTYPE html>
-<html lang="fa" dir="rtl">
-<head>
-    <meta charset="UTF-8">
-    <title>درخواست شریک - در انتظار</title>
-    <style>
-        body {
-            font-family: sans-serif;
-            background-color: #f2f2f2;
-            margin: 0;
-            padding: 0;
-        }
-        .container {
-            max-width: 500px;
-            margin: 100px auto;
-            background: #fff;
-            padding: 25px;
-            border-radius: 8px;
-            text-align: center;
-            box-shadow: 0 0 8px rgba(0,0,0,0.1);
-        }
-        h1 {
-            margin-bottom: 20px;
-        }
-        p {
-            font-size: 16px;
-        }
-        .spinner {
-            margin-top: 20px;
-            border: 4px solid #f3f3f3;
-            border-top: 4px solid #2196F3;
-            border-radius: 50%;
-            width: 40px;
-            height: 40px;
-            animation: spin 1s linear infinite;
-            margin-left: auto;
-            margin-right: auto;
-        }
-        @keyframes spin {
-            0% { transform: rotate(0deg); }
-            100% { transform: rotate(360deg); }
-        }
-    </style>
-</head>
-<body>
-    <div class="container">
-        <h1>درخواست شما ثبت شد!</h1>
-        <p>در حال جستجوی دانش‌آموزی با سطح مشابه هستیم...</p>
-        <div class="spinner"></div>
-        <p>لطفاً کمی صبر کنید یا بعداً صفحه را بازنشانی کنید.</p>
+{% extends 'shell/base_a.html' %}
+{% block title %}در صف انتظار هم‌تمرین{% endblock %}
+
+{% block content %}
+{# REQUIREMENT 1: status card with CSS-only pulse #}
+<div class="card auth-card" style="max-width:480px;text-align:center">
+  <div class="pulse" role="status" aria-label="در انتظار"></div>
+  <h1>در صف انتظار هم‌تمرین</h1>
+  <p class="muted">
+    به محض اینکه زبان‌آموزی هم‌سطح شما با روز مشترک و بازه زمانی همپوشان درخواست بدهد،
+    به‌صورت خودکار جفت می‌شوید و لینک جلسه دریافت می‌کنید.
+  </p>
+
+  {# REQUIREMENT 2: the student's own request — now passed from all three render paths #}
+  {% if partner_request %}
+    <div class="chip-row" style="justify-content:center;margin:12px 0">
+      {% if partner_request.saturday %}<span class="badge">شنبه</span>{% endif %}
+      {% if partner_request.sunday %}<span class="badge">یکشنبه</span>{% endif %}
+      {% if partner_request.monday %}<span class="badge">دوشنبه</span>{% endif %}
+      {% if partner_request.tuesday %}<span class="badge">سه‌شنبه</span>{% endif %}
+      {% if partner_request.wednesday %}<span class="badge">چهارشنبه</span>{% endif %}
+      {% if partner_request.thursday %}<span class="badge">پنج‌شنبه</span>{% endif %}
+      {% if partner_request.friday %}<span class="badge">جمعه</span>{% endif %}
     </div>
-</body>
-</html>
+    <p class="muted" dir="ltr">{{ partner_request.start_time|time:"H:i" }} - {{ partner_request.end_time|time:"H:i" }}</p>
+  {% endif %}
+
+  {# REQUIREMENT 3: no cancel endpoint exists for pending requests #}
+  <p class="help">برای لغو درخواست با پشتیبانی تماس بگیرید.</p>
+
+  {# REQUIREMENT 4: exit #}
+  <a class="btn btn-secondary btn-block" href="{% url 'institution:home' %}">بازگشت به خانه</a>
+</div>
+{% endblock %}

@@ -1,0 +1,122 @@
+{% extends 'shell/base_a.html' %}
+{% block title %}ورود با کد یکبارمصرف{% endblock %}
+
+{% block content %}
+<div class="card auth-card">
+  <h1>ورود</h1>
+  <p class="muted">کد یکبارمصرف به شماره موبایل شما پیامک می‌شود.</p>
+
+  <div role="alert" class="inline-alert" id="errBox" hidden></div>
+
+  {# REQUIREMENT 1: step 1 — phone #}
+  <div id="step1">
+    <div class="field">
+      <label for="phone">شماره موبایل</label>
+      <input type="tel" id="phone" name="phone" maxlength="11" inputmode="numeric"
+             placeholder="09xxxxxxxxx" dir="ltr" autocomplete="tel">
+    </div>
+    <button type="button" class="btn btn-primary btn-block" id="sendBtn" disabled>ارسال کد</button>
+  </div>
+
+  {# REQUIREMENT 1: step 2 — OTP, hidden until send succeeds #}
+  <div id="step2" hidden>
+    <div class="field" style="margin-top:16px">
+      <label for="otp">کد تایید ۵ رقمی</label>
+      <input type="text" id="otp" name="otp" maxlength="5" inputmode="numeric"
+             autocomplete="one-time-code" dir="ltr">
+    </div>
+    <button type="button" class="btn btn-primary btn-block" id="verifyBtn">ورود</button>
+    {# REQUIREMENT 3: resend cooldown mirrors server OTP_COOLDOWN_SECONDS=90 #}
+    <button type="button" class="btn btn-secondary btn-block" id="resendBtn" disabled style="margin-top:8px">
+      ارسال مجدد تا <span id="cooldown">90</span> ثانیه
+    </button>
+  </div>
+
+  {# REQUIREMENT 6: alternate paths #}
+  <p style="margin-top:20px;text-align:center">
+    <a href="{% url 'accounts:login_with_pass' %}">ورود با رمز عبور</a>
+    &nbsp;|&nbsp;
+    <a href="{% url 'accounts:sign_up_student' %}">ثبت‌نام</a>
+  </p>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  var phone = document.getElementById('phone');
+  var otp = document.getElementById('otp');
+  var sendBtn = document.getElementById('sendBtn');
+  var verifyBtn = document.getElementById('verifyBtn');
+  var resendBtn = document.getElementById('resendBtn');
+  var errBox = document.getElementById('errBox');
+  var COOLDOWN = 90; // mirrors server OTP_COOLDOWN_SECONDS
+
+  function showError(msg) { errBox.textContent = msg; errBox.hidden = !msg; }
+  function pending(btn, on) {
+    btn.disabled = on;
+    if (on) { btn.dataset.label = btn.textContent; btn.textContent = 'لطفا صبر کنید…'; }
+    else if (btn.dataset.label) { btn.textContent = btn.dataset.label; }
+  }
+
+  // REQUIREMENT 2: gate on ^09\d{9}$
+  phone.addEventListener('input', function () {
+    sendBtn.disabled = !/^09\d{9}$/.test(phone.value);
+  });
+
+  function startCooldown() {
+    var left = COOLDOWN;
+    resendBtn.disabled = true;
+    resendBtn.innerHTML = 'ارسال مجدد تا <span id="cooldown">' + left + '</span> ثانیه';
+    var iv = setInterval(function () {
+      left -= 1;
+      var span = document.getElementById('cooldown');
+      if (span) span.textContent = left;
+      if (left <= 0) {
+        clearInterval(iv);
+        resendBtn.disabled = false;
+        resendBtn.textContent = 'ارسال مجدد کد';
+      }
+    }, 1000);
+  }
+
+  function sendOtp(btn) {
+    showError('');
+    pending(btn, true);
+    dsPost('send-otp/', { phone: phone.value }).then(function (r) {
+      pending(btn, false);
+      if (r.status === 200) {
+        document.getElementById('step2').hidden = false;
+        phone.readOnly = true;
+        otp.focus(); // REQUIREMENT 9
+        startCooldown();
+      } else {
+        // REQUIREMENT 4: server error verbatim (incl. 429 rate-limit strings)
+        showError(r.body.error || 'خطایی رخ داد');
+      }
+    });
+  }
+
+  sendBtn.addEventListener('click', function () { sendOtp(sendBtn); });
+  resendBtn.addEventListener('click', function () { sendOtp(resendBtn); });
+  phone.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' && !sendBtn.disabled) sendOtp(sendBtn);
+  });
+
+  function verify() {
+    showError('');
+    pending(verifyBtn, true);
+    dsPost('verify-otp/', { phone: phone.value, otp: otp.value }).then(function (r) {
+      pending(verifyBtn, false);
+      if (r.status === 200 && r.body.redirect) {
+        window.location = r.body.redirect; // REQUIREMENT 5: role-aware, no hardcoding
+      } else {
+        showError(r.body.error || 'خطایی رخ داد');
+      }
+    });
+  }
+  verifyBtn.addEventListener('click', verify);
+  otp.addEventListener('keydown', function (e) { if (e.key === 'Enter') verify(); });
+});
+</script>
+{% endblock %}

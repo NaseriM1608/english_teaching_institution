@@ -1,0 +1,52 @@
+{% extends 'shell/base_c.html' %}
+{% block title %}{{ exam.name }} | تستی{% endblock %}
+{% block section_label %}بخش ۱ از ۴: تستی{% endblock %}
+{% block section_pct %}25{% endblock %}
+
+{% block content %}
+{# REQUIREMENT 1: exam header line #}
+<h1 style="font-size:22px">{{ exam.name }}</h1>
+
+<form method="post" action="{% url 'institution:submit_exam_mc_answers' exam_result_id=exam_result.id %}" id="mcForm" data-autosubmit>
+  {% csrf_token %}
+  {# REQUIREMENT 3: answered-count progress (ds.js answer-watch) #}
+  <div class="page-head" style="margin-bottom:8px">
+    <span id="status" class="muted" style="font-size:13px"><span id="statusText"></span></span>
+  </div>
+  <div class="progress-bar" style="margin-bottom:16px">
+    <div class="progress-fill" id="answerFill" style="width:0%"></div>
+  </div>
+
+  {# REQUIREMENT 2: numbered question cards, options in stored order #}
+  {% for problem in problems %}
+    <fieldset class="q card" style="margin-bottom:16px">
+      <legend dir="auto">سوال {{ forloop.counter }} از {{ problems.count }}: {{ problem.problem }}</legend>
+      {% for answer in problem.answers.all %}
+        <label class="option" dir="ltr">
+          <input class="answer-watch" type="radio" name="problem_{{ problem.id }}" value="{{ answer.id }}">
+          <span>{{ answer.answer }}</span>
+        </label>
+      {% endfor %}
+    </fieldset>
+  {% endfor %}
+
+  {# REQUIREMENT 4: submit to the next fixed section #}
+  <button type="submit" class="btn btn-primary btn-block" id="submitBtn">ثبت و ادامه به ریدینگ</button>
+</form>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  var form = document.getElementById('mcForm');
+  form.addEventListener('submit', function (e) {
+    var answered = window.dsAnsweredCount ? window.dsAnsweredCount() : 0;
+    var total = window.dsAnswerTotal || 0;
+    if (answered < total &&
+        !confirm('برخی سوال‌ها بی‌پاسخ‌اند و بدون نمره ثبت می‌شوند. ادامه می‌دهید؟')) {
+      e.preventDefault();
+    }
+  });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,94 @@
+{# Shared reading engine: split panes + one-question-at-a-time over real radios.
+   Params (via include ... with): form_action (resolved URL), submit_label.
+   Context: passage_text, problems_data [{id, question, answers:[{id,text}]}]. #}
+<form id="testForm" method="POST" action="{{ form_action }}" data-autosubmit>
+  {% csrf_token %}
+  <div class="split">
+    <div class="card passage-pane">
+      <button type="button" class="btn btn-secondary btn-sm passage-toggle" id="passageToggle"
+              aria-expanded="true" aria-controls="readingText" hidden>متن ریدینگ</button>
+      <div id="readingText" dir="ltr" style="text-align:left">{{ passage_text|linebreaks }}</div>
+    </div>
+
+    <div class="card question-pane">
+      <div class="page-head" style="margin-bottom:8px">
+        <span id="qmeta" aria-live="polite" style="font-weight:700"></span>
+        <span id="status" class="muted" style="font-size:13px"><span id="statusText"></span></span>
+      </div>
+      <div class="progress-bar" id="prog" style="margin-bottom:16px">
+        <div class="progress-fill" id="answerFill" style="width:0%"></div>
+      </div>
+
+      <div id="questions">
+        {% for p in problems_data %}
+          <fieldset class="q qcard" data-idx="{{ forloop.counter0 }}" hidden>
+            <legend dir="auto">{{ p.question }}</legend>
+            {% for a in p.answers %}
+              <label class="option" dir="ltr">
+                <input class="answer-watch" type="radio" name="problem_{{ p.id }}" value="{{ a.id }}">
+                <span>{{ a.text }}</span>
+              </label>
+            {% endfor %}
+          </fieldset>
+        {% endfor %}
+      </div>
+
+      <div style="display:flex;gap:12px;margin-top:12px">
+        <button type="button" class="btn btn-secondary" id="backBtn" disabled>قبلی</button>
+        <button type="button" class="btn btn-primary" id="nextBtn" style="flex:1">بعدی</button>
+      </div>
+    </div>
+  </div>
+</form>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  var cards = Array.prototype.slice.call(document.querySelectorAll('#questions .qcard'));
+  var total = cards.length;
+  var idx = 0;
+  var backBtn = document.getElementById('backBtn');
+  var nextBtn = document.getElementById('nextBtn');
+  var qmeta = document.getElementById('qmeta');
+  var form = document.getElementById('testForm');
+  var submitLabel = "{{ submit_label|escapejs }}";
+
+  function show(i) {
+    idx = Math.max(0, Math.min(total - 1, i));
+    cards.forEach(function (c, j) { c.hidden = j !== idx; });
+    qmeta.textContent = 'سوال ' + (idx + 1) + ' از ' + total;
+    backBtn.disabled = idx === 0;
+    nextBtn.textContent = idx === total - 1 ? submitLabel : 'بعدی';
+  }
+  backBtn.addEventListener('click', function () { show(idx - 1); });
+  nextBtn.addEventListener('click', function () {
+    if (idx < total - 1) { show(idx + 1); return; }
+    // last question → submit; skipping is legal but confirmed
+    var answered = window.dsAnsweredCount ? window.dsAnsweredCount() : total;
+    if (answered < total &&
+        !confirm('برخی سوال‌ها بی‌پاسخ مانده‌اند و بدون نمره ثبت می‌شوند. ادامه می‌دهید؟')) return;
+    form.submit();
+  });
+  if (total > 0) show(0);
+
+  // mobile: collapsible passage
+  var toggle = document.getElementById('passageToggle');
+  var text = document.getElementById('readingText');
+  function syncToggle() {
+    var mobile = window.matchMedia('(max-width:768px)').matches;
+    toggle.hidden = !mobile;
+    if (mobile && toggle.dataset.init !== '1') {
+      text.hidden = true;
+      toggle.setAttribute('aria-expanded', 'false');
+      toggle.dataset.init = '1';
+    }
+    if (!mobile) { text.hidden = false; toggle.setAttribute('aria-expanded', 'true'); }
+  }
+  toggle.addEventListener('click', function () {
+    var open = text.hidden;
+    text.hidden = !open;
+    toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+  });
+  window.addEventListener('resize', syncToggle);
+  syncToggle();
+});
+</script>

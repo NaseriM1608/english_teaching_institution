@@ -1,0 +1,51 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+
+# Virtual environments
+.venv/
+venv/
+env/
+ENV/
+
+# Django
+*.log
+db.sqlite3
+db.sqlite3-journal
+local_settings.py
+
+# Secrets / environment (keep .env.example committed)
+.env
+.env.*
+!.env.example
+
+# User-uploaded media (runtime data, not source)
+/media/
+
+# graphify knowledge-graph output (regenerable, machine-specific)
+/graphify-out/
+
+# IDE / editors
+.idea/
+.vscode/
+*.swp
+
+# OS cruft
+.DS_Store
+Thumbs.db
+
+# collectstatic output
+/staticfiles/
+
+# local admin-preview scratch DB (config/preview_settings.py)
+preview_admin.sqlite3
+
+# Coverage data
+.coverage
+.coverage.*
+htmlcov/
+
+# Claude Code local tooling / preview config
+.claude/

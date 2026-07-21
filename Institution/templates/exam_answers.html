@@ -1,0 +1,75 @@
+{% extends 'shell/base_b.html' %}
+{% block title %}پاسخ‌های دانش‌آموزان | {{ exam.name }}{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1 style="margin:0">پاسخ‌های {{ exam.name }}</h1>
+    <p class="muted" style="margin:0">{{ exam.get_exam_type_display }} | {{ exam.classroom.name }}</p>
+  </div>
+  <a class="btn btn-secondary btn-sm" href="{% url 'institution:class_dashboard' class_id=exam.classroom.id %}">بازگشت به داشبورد کلاس</a>
+</div>
+
+{% for sheet in sheets %}
+  <div class="card" style="margin-bottom:16px">
+    <div class="page-head" style="margin-bottom:12px">
+      <h3 style="margin:0;display:flex;align-items:center;gap:10px">
+        <span class="avatar" aria-hidden="true" style="width:34px;height:34px;font-size:15px;flex-basis:34px">{{ sheet.first_letter }}</span>
+        {{ sheet.name }}
+      </h3>
+      <span class="badge badge-primary">نمره کل: {% if sheet.total is not None %}{{ sheet.total|floatformat:0 }}{% else %}-{% endif %}</span>
+    </div>
+
+    {# --- تستی --- #}
+    {% if sheet.mc %}
+      <h4 style="margin:12px 0 6px">تستی <span class="muted" style="font-weight:400;font-size:12.5px">({{ sheet.mc_score|floatformat:0 }}٪)</span></h4>
+      {% for a in sheet.mc %}
+        <div class="row-item">
+          <span style="flex:1" dir="auto">{{ a.problem.problem }}</span>
+          <span dir="auto">{{ a.selected_answer.answer }}</span>
+          {% if a.is_correct %}<span class="badge badge-success">درست</span>{% else %}<span class="badge badge-danger">نادرست</span>{% endif %}
+        </div>
+      {% endfor %}
+    {% endif %}
+
+    {# --- خواندن --- #}
+    {% if sheet.reading %}
+      <h4 style="margin:12px 0 6px">خواندن <span class="muted" style="font-weight:400;font-size:12.5px">({{ sheet.reading_score|floatformat:0 }}٪)</span></h4>
+      {% for a in sheet.reading %}
+        <div class="row-item">
+          <span style="flex:1" dir="auto">{{ a.reading_problem.problem }}</span>
+          <span dir="auto">{{ a.selected_answer.answer }}</span>
+          {% if a.is_correct %}<span class="badge badge-success">درست</span>{% else %}<span class="badge badge-danger">نادرست</span>{% endif %}
+        </div>
+      {% endfor %}
+    {% endif %}
+
+    {# --- شنیداری --- #}
+    {% if sheet.listening %}
+      <h4 style="margin:12px 0 6px">شنیداری <span class="muted" style="font-weight:400;font-size:12.5px">({{ sheet.listening_score|floatformat:0 }}٪)</span></h4>
+      {% for a in sheet.listening %}
+        <div class="row-item">
+          <span style="flex:1" dir="auto">{{ a.listening_problem.problem }}</span>
+          <span dir="auto">{{ a.selected_answer.answer }}</span>
+          {% if a.is_correct %}<span class="badge badge-success">درست</span>{% else %}<span class="badge badge-danger">نادرست</span>{% endif %}
+        </div>
+      {% endfor %}
+    {% endif %}
+
+    {# --- نوشتاری --- #}
+    {% if sheet.writing %}
+      <h4 style="margin:12px 0 6px">نوشتاری <span class="muted" style="font-weight:400;font-size:12.5px">({{ sheet.writing_score|floatformat:0 }}٪)</span></h4>
+      <p dir="auto" style="background:var(--bg);border-radius:var(--r-input);padding:12px 16px;margin:0">{{ sheet.writing.writing_answer }}</p>
+    {% endif %}
+
+    {% if not sheet.mc and not sheet.reading and not sheet.listening and not sheet.writing %}
+      <p class="muted" style="margin:0">این دانش‌آموز پاسخی ثبت نکرده است.</p>
+    {% endif %}
+  </div>
+{% empty %}
+  <div class="card empty-state">
+    <i class="fa-regular fa-folder-open" aria-hidden="true"></i>
+    <p>هنوز هیچ دانش‌آموزی در این آزمون شرکت نکرده است.</p>
+  </div>
+{% endfor %}
+{% endblock %}

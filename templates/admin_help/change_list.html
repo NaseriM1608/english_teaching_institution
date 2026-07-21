@@ -1,0 +1,30 @@
+{% extends "admin/change_list.html" %}
+{% load i18n adminfa %}
+
+{# Persian breadcrumbs + title + a friendly empty state. The one-line help
+   banner itself comes from base.html (block page_help / extra_context). #}
+
+{% block breadcrumbs %}
+<a href="{% url 'admin:index' %}">صفحه اصلی</a> &rsaquo;
+<a href="{% url 'admin:app_list' app_label=cl.opts.app_label %}">{{ cl.opts.app_label|fa_app }}</a> &rsaquo;
+{{ cl.opts|fa_model }}
+{% endblock %}
+
+{% block content_title %}<h1>{{ cl.opts|fa_model }}</h1>{% endblock %}
+
+{% block result_list %}
+  {% if cl.result_count == 0 %}
+    {# REQUIREMENT 6: non-technical empty state that says what to do next #}
+    {% admin_add_url cl.opts as add_url %}
+    <div class="au-empty">
+      <i class="fa-solid fa-inbox" aria-hidden="true"></i>
+      <p class="au-empty-title">هنوز موردی در این بخش ثبت نشده است.</p>
+      {% if add_url %}
+        <p class="au-empty-sub">برای شروع، روی دکمه زیر بزنید.</p>
+        <a class="au-quick-btn au-quick-btn--primary" href="{{ add_url }}"><i class="fa-solid fa-plus"></i><span>افزودن مورد جدید</span></a>
+      {% endif %}
+    </div>
+  {% else %}
+    {{ block.super }}
+  {% endif %}
+{% endblock %}

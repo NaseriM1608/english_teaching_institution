@@ -1,0 +1,57 @@
+{% extends 'shell/base_c.html' %}
+{% block title %}آزمون تعیین سطح | نوشتاری{% endblock %}
+{% block section_label %}بخش ۱ از ۳: نوشتاری{% endblock %}
+{% block section_pct %}33.33{% endblock %}
+
+{% block content %}
+<form method="post" action="{% url 'institution:submit_writing_answer' test_result.id %}" id="writingForm" data-autosubmit>
+  {% csrf_token %}
+  {# REQUIREMENT 3: one card per problem, name=problem_<id> #}
+  {% for problem in problems %}
+    <div class="card" style="margin-bottom:16px">
+      <h3 id="prompt-{{ problem.id }}" dir="auto">{{ forloop.counter }}. {{ problem.problem }}</h3>
+      <textarea name="problem_{{ problem.id }}" aria-labelledby="prompt-{{ problem.id }}"
+                dir="auto" style="min-height:180px" class="writing-area"></textarea>
+      <div class="page-head" style="margin-top:8px;margin-bottom:0">
+        {# REQUIREMENT 4: live word count #}
+        <span class="word-count">0 کلمه</span>
+        {# REQUIREMENT 6: clear scoped to this card #}
+        <button type="button" class="btn btn-secondary btn-sm clear-btn" id="clearBtn">پاک کردن</button>
+      </div>
+    </div>
+  {% endfor %}
+  <button type="submit" class="btn btn-primary btn-block" id="submitBtn">ثبت و ادامه به بخش خواندن</button>
+</form>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  var form = document.getElementById('writingForm');
+  var areas = Array.prototype.slice.call(form.querySelectorAll('.writing-area'));
+
+  areas.forEach(function (ta) {
+    var card = ta.closest('.card');
+    var counter = card.querySelector('.word-count');
+    var clear = card.querySelector('.clear-btn');
+    var count = function () {
+      var words = ta.value.trim() ? ta.value.trim().split(/\s+/).length : 0;
+      counter.textContent = words + ' کلمه';
+    };
+    ta.addEventListener('input', count);
+    clear.addEventListener('click', function () {
+      if (ta.value && confirm('پاسخ این سوال پاک شود؟')) { ta.value = ''; count(); }
+    });
+    count();
+  });
+
+  // REQUIREMENT 5: unanswered prompts score 0 — confirm before user-initiated submit
+  form.addEventListener('submit', function (e) {
+    var empty = areas.some(function (ta) { return !ta.value.trim(); });
+    if (empty && !confirm('برخی سوال‌ها بی‌پاسخ‌اند و نمره صفر می‌گیرند. ادامه می‌دهید؟')) {
+      e.preventDefault();
+    }
+  });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,18 @@
+{% extends 'shell/base_a.html' %}
+{% block title %}ابتدا آزمون تعیین سطح{% endblock %}
+
+{% block content %}
+{# REQUIREMENT 1: single-card interstitial #}
+<div class="card auth-card" style="max-width:480px;text-align:center">
+  <i class="fa-solid fa-clipboard-question" aria-hidden="true" style="font-size:40px;color:var(--primary)"></i>
+  <h1 style="margin-top:12px">ابتدا آزمون تعیین سطح</h1>
+  <p class="muted">
+    هم‌تمرین بر اساس سطح زبان شما پیدا می‌شود؛ تا وقتی سطح‌تان مشخص نشده امکان ثبت درخواست نیست.
+    {# REQUIREMENT 3: section order is fixed by the view chain; duration intentionally omitted (not in context) #}
+    آزمون سه بخش دارد: نوشتاری، خواندن و شنیداری.
+  </p>
+  <a class="btn btn-primary btn-block" href="{% url 'institution:display_writing_problems' %}">شروع آزمون تعیین سطح</a>
+  {# REQUIREMENT 2: escape route #}
+  <a class="btn btn-secondary btn-block" href="{% url 'institution:home' %}" style="margin-top:8px">بازگشت</a>
+</div>
+{% endblock %}

@@ -1,0 +1,36 @@
+{% extends "admin/base_site.html" %}
+{% load i18n adminfa %}
+
+{% block coltype %}colMS{% endblock %}
+{% block bodyclass %}{{ block.super }} app-{{ app_label }}{% endblock %}
+
+{% block breadcrumbs %}
+<a href="{% url 'admin:index' %}">صفحه اصلی</a>
+{% for app in app_list %} &rsaquo; {{ app|fa_app }}{% endfor %}
+{% endblock %}
+
+{% block content_title %}{% for app in app_list %}<h1>{{ app|fa_app }}</h1>{% endfor %}{% endblock %}
+
+{% block content %}
+<div class="au-app-cards">
+  {% for app in app_list %}
+    {% if app|fa_app_desc %}
+      <div class="au-help au-help--static" style="grid-column: 1 / -1;">
+        <i class="fa-solid fa-circle-info au-help-icon" aria-hidden="true"></i>
+        <p>{{ app|fa_app_desc }}</p>
+      </div>
+    {% endif %}
+    {% for model in app.models %}
+      <div class="au-app-card">
+        <h2><i class="fa-solid fa-folder-open"></i> {{ model|fa_model }}</h2>
+        <ul>
+          {% if model.admin_url %}<li><a class="au-app-link" href="{{ model.admin_url }}"><i class="fa-solid fa-list"></i> مشاهده فهرست</a></li>{% endif %}
+          {% if model.add_url %}<li><a class="au-app-link au-app-add" href="{{ model.add_url }}"><i class="fa-solid fa-plus"></i> افزودن جدید</a></li>{% endif %}
+        </ul>
+      </div>
+    {% endfor %}
+  {% endfor %}
+</div>
+{% endblock %}
+
+{% block sidebar %}{% endblock %}

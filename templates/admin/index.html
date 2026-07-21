@@ -1,0 +1,80 @@
+{% extends "admin/base_site.html" %}
+{% load i18n static adminui adminfa %}
+
+{% block coltype %}colMS{% endblock %}
+{% block bodyclass %}{{ block.super }} dashboard{% endblock %}
+{% block content_title %}<h1>خوش آمدید</h1>{% endblock %}
+
+{% block content %}
+{# REQUIREMENT 5: plain-Persian explanation of what this whole screen is #}
+<div class="au-help au-help--static">
+  <i class="fa-solid fa-circle-info au-help-icon" aria-hidden="true"></i>
+  <p>این صفحه اصلی مدیریت آموزشگاه است. از دکمه‌های زیر برای کارهای پرتکرار استفاده کنید، یا از منوی سمت راست بخش مورد نظر را باز کنید.</p>
+</div>
+
+{# REQUIREMENT 4: stat cards instead of a technical table #}
+{% dashboard_stats as stats %}
+<div class="au-cards">
+  <div class="au-card">
+    <div class="au-card-icon"><i class="fa-solid fa-user-graduate"></i></div>
+    <div><span class="au-card-num">{{ stats.students_enrolled|fa_digits }}</span><span class="au-card-label">دانش‌آموزان ثبت‌نام‌شده</span></div>
+  </div>
+  <div class="au-card">
+    <div class="au-card-icon"><i class="fa-solid fa-chalkboard-user"></i></div>
+    <div><span class="au-card-num">{{ stats.active_classes|fa_digits }}</span><span class="au-card-label">کلاس‌های فعال</span></div>
+  </div>
+  <div class="au-card">
+    <div class="au-card-icon"><i class="fa-solid fa-clipboard-question"></i></div>
+    <div><span class="au-card-num">{{ stats.pending_placements|fa_digits }}</span><span class="au-card-label">در انتظار تعیین سطح</span></div>
+  </div>
+  <div class="au-card">
+    <div class="au-card-icon"><i class="fa-solid fa-video"></i></div>
+    <div><span class="au-card-num">{{ stats.upcoming_sessions|fa_digits }}</span><span class="au-card-label">جلسات آنلاین پیش‌رو</span></div>
+  </div>
+</div>
+
+{# REQUIREMENT 4: large, high-contrast buttons for the most common actions #}
+<h2 class="au-section-title">کارهای پرکاربرد</h2>
+<div class="au-quick">
+  {% admin_url 'user' 'add' as user_add %}
+  {% admin_url 'class' 'add' as class_add %}
+  {% admin_url 'placementtest' 'add' as pt_add %}
+  {% admin_url 'requestteaching' 'changelist' as rt_list %}
+  <a class="au-quick-btn au-quick-btn--primary" href="{{ user_add }}">
+    <i class="fa-solid fa-user-plus"></i><span>افزودن دانش‌آموز یا مدرس جدید</span>
+  </a>
+  <a class="au-quick-btn au-quick-btn--primary" href="{{ class_add }}">
+    <i class="fa-solid fa-chalkboard"></i><span>ایجاد کلاس جدید</span>
+  </a>
+  <a class="au-quick-btn" href="{{ pt_add }}">
+    <i class="fa-solid fa-clipboard-list"></i><span>ساخت آزمون تعیین سطح</span>
+  </a>
+  <a class="au-quick-btn" href="{{ rt_list }}">
+    <i class="fa-solid fa-user-check"></i><span>بررسی درخواست‌های تدریس</span>
+  </a>
+</div>
+
+{# App sections rendered as cards with a plain-Persian description each #}
+<h2 class="au-section-title">همه بخش‌ها</h2>
+<div class="au-app-cards">
+  {% for app in app_list %}
+    <div class="au-app-card">
+      <h2>
+        <i class="fa-solid {% if app.app_label == 'accounts' %}fa-users{% elif app.app_label == 'institution' %}fa-graduation-cap{% elif app.app_label == 'auth' %}fa-shield-halved{% else %}fa-cube{% endif %}"></i>
+        {{ app|fa_app }}
+      </h2>
+      {% if app|fa_app_desc %}<p class="au-app-desc">{{ app|fa_app_desc }}</p>{% endif %}
+      <ul>
+        {% for model in app.models %}
+          <li>
+            <a class="au-app-link" href="{% if model.admin_url %}{{ model.admin_url }}{% else %}#{% endif %}">{{ model|fa_model }}</a>
+            {% if model.add_url %}<a class="au-app-add" href="{{ model.add_url }}" title="افزودن جدید"><i class="fa-solid fa-plus"></i> افزودن</a>{% endif %}
+          </li>
+        {% endfor %}
+      </ul>
+    </div>
+  {% endfor %}
+</div>
+{% endblock %}
+
+{% block sidebar %}{% endblock %}

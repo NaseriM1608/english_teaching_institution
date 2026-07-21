@@ -1,0 +1,20 @@
+{% extends 'shell/base.html' %}
+{% block shell %}
+<!-- shell-C:start -->
+<header class="ds-header">
+  <span class="ds-logo"><i class="fa-solid fa-graduation-cap" aria-hidden="true"></i><span>آموزشگاه</span></span>
+  <div class="timer-box" id="timerBox" role="timer" aria-live="off">
+    <i class="fa-regular fa-clock" aria-hidden="true"></i>
+    <span id="timeText" data-remaining="{{ remaining_seconds }}">--:--</span>
+  </div>
+</header>
+<!-- shell-C:end -->
+<div class="section-strip">
+  <span class="section-label">{% block section_label %}{% endblock %}</span>
+  <div class="progress-bar"><div class="progress-fill" style="width:{% block section_pct %}0{% endblock %}%"></div></div>
+</div>
+<main class="ds-main-c" id="main">
+  {% block content %}{% endblock %}
+</main>
+<div id="timerWarning" class="sr-only" aria-live="polite"></div>
+{% endblock %}

@@ -1,0 +1,14 @@
+{% extends "admin/base.html" %}
+{% load i18n %}
+
+{# REQUIREMENT 1: override base_site.html — custom branding, not the default header #}
+{% block title %}{% if subtitle %}{{ subtitle }} | {% endif %}{{ title }} | {{ site_title|default:_('Institution Admin') }}{% endblock %}
+
+{% block branding %}
+<a href="{% url 'admin:index' %}">
+  <span class="au-logo"><i class="fa-solid fa-graduation-cap"></i></span>
+  <span>آموزشگاه <b>پنل مدیریت</b></span>
+</a>
+{% endblock %}
+
+{% block nav-global %}{% endblock %}

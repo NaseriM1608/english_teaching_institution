@@ -1,0 +1,13 @@
+{% extends 'shell/base_b.html' %}
+{% block title %}ایجاد آزمون | {{ classroom.name }}{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <h1>ایجاد آزمون برای {{ classroom.name }}</h1>
+  <a class="btn btn-secondary btn-sm" href="{% url 'institution:class_dashboard' class_id=classroom.id %}">بازگشت به داشبورد کلاس</a>
+</div>
+
+{# one exam per type per class is enforced server-side; duplicate attempts return a message #}
+{% url 'institution:create_exam' classroom_id=classroom.id as form_action %}
+{% include 'shell/_exam_builder.html' with form_action=form_action exam_type_value='' scheduled_value='' locked=False questions_json='[]' %}
+{% endblock %}

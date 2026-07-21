@@ -1,0 +1,50 @@
+{% extends 'shell/base_a.html' %}
+{% block title %}نتیجه آزمون تعیین سطح{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width:640px;margin:32px auto;text-align:center">
+  {# REQUIREMENT 1: level hero #}
+  <p class="muted" style="margin-bottom:4px">سطح شما</p>
+  <div class="badge badge-primary" aria-label="سطح شما: {{ student.current_level }}"
+       style="font-size:34px;padding:12px 32px" id="levelBadge">{{ student.current_level }}</div>
+
+  <div id="levelDesc" aria-describedby="levelBadge" style="margin-top:16px">
+    {% if student.current_level == 'A1' %}
+      <p class="level-desc muted">مبتدی: می‌توانید عبارات روزمره و جملات بسیار ساده را بفهمید و به‌کار ببرید.</p>
+    {% elif student.current_level == 'A2' %}
+      <p class="level-desc muted">مقدماتی: می‌توانید درباره موضوعات آشنا و روزمره ارتباط ساده برقرار کنید.</p>
+    {% elif student.current_level == 'B1' %}
+      <p class="level-desc muted">متوسط: می‌توانید در سفر و کار گلیم خود را از آب بکشید و درباره علایق‌تان بنویسید.</p>
+    {% elif student.current_level == 'B2' %}
+      <p class="level-desc muted">بالاتر از متوسط: می‌توانید با روانی نسبی با بومی‌زبان‌ها گفتگو و متن‌های پیچیده را درک کنید.</p>
+    {% elif student.current_level == 'C1' %}
+      <p class="level-desc muted">پیشرفته: می‌توانید زبان را به‌طور مؤثر و منعطف در امور اجتماعی، تحصیلی و حرفه‌ای به‌کار ببرید.</p>
+    {% elif student.current_level == 'C2' %}
+      <p class="level-desc muted">مسلط: عملا هرچه می‌شنوید یا می‌خوانید را به‌راحتی درک می‌کنید.</p>
+    {% endif %}
+  </div>
+
+  {# REQUIREMENT 2: per-skill sub-levels; "—" when a section was abandoned #}
+  <div class="grid-3" style="margin-top:24px;text-align:center">
+    <div class="card">
+      <h3>نوشتاری</h3>
+      <span class="badge">{{ test_result.student_writing_level|default:"-" }}</span>
+    </div>
+    <div class="card">
+      <h3>خواندن</h3>
+      <span class="badge">{{ test_result.student_reading_level|default:"-" }}</span>
+    </div>
+    <div class="card">
+      <h3>شنیداری</h3>
+      <span class="badge">{{ test_result.student_listening_level|default:"-" }}</span>
+    </div>
+  </div>
+
+  {# REQUIREMENT 4: next-step CTAs #}
+  <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:24px">
+    <a class="btn btn-primary" href="{% url 'institution:student_classes_list' %}">ثبت‌نام در کلاس</a>
+    <a class="btn btn-secondary" href="{% url 'institution:partner_up' %}">پیدا کردن هم‌تمرین</a>
+    <a class="btn btn-secondary" href="{% url 'institution:home' %}">خانه</a>
+  </div>
+</div>
+{% endblock %}

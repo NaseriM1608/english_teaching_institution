@@ -1,0 +1,61 @@
+{% extends 'shell/base_a.html' %}
+{% load jalali %}
+{% block title %}گواهی پایان دوره{% endblock %}
+
+{% block extra_css %}
+<style>
+  .cert-wrap{max-width:820px;margin:0 auto}
+  .cert{
+    border:3px solid var(--primary);border-radius:var(--r-card);
+    background:var(--surface);padding:48px 40px;text-align:center;position:relative;
+  }
+  .cert .mk-line{margin:12px auto}
+  .cert h1{font-size:30px;margin:8px 0}
+  .cert .name{font-size:26px;font-weight:800;color:var(--primary);margin:16px 0 4px}
+  .cert .grade{font-size:40px;font-weight:800;color:var(--ink);font-variant-numeric:tabular-nums}
+  .cert .row{display:flex;justify-content:space-between;gap:16px;margin-top:32px;font-size:14px}
+  .print-bar{display:flex;justify-content:center;gap:12px;margin:16px 0}
+  @media print{
+    .ds-header, .print-bar, footer{display:none !important}
+    .ds-main-a{padding:0}
+    .cert{border-color:#123F33}
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="print-bar">
+  <button type="button" class="btn btn-primary" onclick="window.print()"><i class="fa-solid fa-print" aria-hidden="true"></i> چاپ گواهی</button>
+  <a class="btn btn-secondary" href="{% url 'institution:student_dashboard' %}">بازگشت به داشبورد</a>
+</div>
+
+<div class="cert-wrap">
+  <div class="cert">
+    <i class="fa-solid fa-graduation-cap" aria-hidden="true" style="font-size:40px;color:var(--primary)"></i>
+    <h1>گواهی پایان دوره</h1>
+    <span class="mk-line" aria-hidden="true"></span>
+    <p class="muted">بدین‌وسیله گواهی می‌شود</p>
+    <div class="name">{{ enrollment.student.user.get_full_name }}</div>
+    <p class="muted">دوره <b>{{ enrollment.classroom.name }}</b> (سطح {{ enrollment.classroom.level }}) را
+      {% if passed %}<b style="color:var(--success)">با موفقیت</b> به پایان رساند.{% else %}گذرانده است.{% endif %}
+    </p>
+
+    <div class="grade">{{ final_grade|floatformat:0 }} <span style="font-size:18px" class="muted">از ۱۰۰</span></div>
+    {% if passed %}<span class="badge badge-success">قبول</span>{% else %}<span class="badge badge-danger">مردود</span>{% endif %}
+
+    {% if grade %}
+      <div class="row muted" style="justify-content:center;gap:24px;flex-wrap:wrap">
+        <span>خواندن: {{ grade.reading_grade }}</span>
+        <span>نوشتاری: {{ grade.writing_grade }}</span>
+        <span>شنیداری: {{ grade.listening_grade }}</span>
+        <span>تستی: {{ grade.mc_grade }}</span>
+      </div>
+    {% endif %}
+
+    <div class="row">
+      <span>استاد دوره: {{ enrollment.classroom.teacher.user.get_full_name }}</span>
+      <span>تاریخ پایان: {{ enrollment.classroom.end_date|jdate }}</span>
+    </div>
+  </div>
+</div>
+{% endblock %}

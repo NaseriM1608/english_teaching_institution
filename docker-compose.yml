@@ -1,0 +1,21 @@
+# Local/prod-like stack. SQL Server is expected to run externally (set DB_HOST
+# in .env to point at it); Redis is provided here for the cache-backed limits.
+services:
+  web:
+    build: .
+    env_file: .env
+    environment:
+      REDIS_URL: redis://redis:6379/0
+    ports:
+      - "8000:8000"
+    depends_on:
+      - redis
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    volumes:
+      - redis-data:/data
+
+volumes:
+  redis-data:

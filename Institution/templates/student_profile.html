@@ -1,0 +1,67 @@
+{% extends 'shell/base_a.html' %}
+{% block title %}پروفایل دانش‌آموز{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width:640px;margin:0 auto">
+  {# REQUIREMENT 1: profile header with avatar + level badge #}
+  <div style="display:flex;align-items:center;gap:16px;margin-bottom:20px">
+    <span class="avatar avatar-lg" aria-hidden="true">{{ student.user.first_name|first|default:"د" }}</span>
+    <div>
+      <h1 style="margin:0">{{ student.user.get_full_name }}</h1>
+      {% if student.current_level %}
+        <span class="badge badge-primary">سطح {{ student.current_level }}</span>
+      {% else %}
+        <a class="badge badge-warning" href="{% url 'institution:display_writing_problems' %}">بدون سطح؛ آزمون تعیین سطح</a>
+      {% endif %}
+    </div>
+  </div>
+
+  {# REQUIREMENT 2: edit form, names match what the POST handler reads #}
+  <form method="post" action="{% url 'institution:student_profile' %}" id="profileForm">
+    {% csrf_token %}
+    <div class="grid-2">
+      <div class="field">
+        <label for="name">نام</label>
+        <input type="text" id="name" name="name" value="{{ student.user.first_name }}" required>
+      </div>
+      <div class="field">
+        <label for="last_name">نام خانوادگی</label>
+        <input type="text" id="last_name" name="last_name" value="{{ student.user.last_name }}" required>
+      </div>
+    </div>
+    <div class="grid-2">
+      <div class="field">
+        <label for="phone">شماره موبایل</label>
+        <input type="tel" id="phone" name="phone" value="{{ student.user.username }}" dir="ltr"
+               maxlength="11" pattern="09[0-9]{9}" required aria-describedby="phoneHelp"
+               data-initial="{{ student.user.username }}">
+        {# REQUIREMENT 3: logout consequence #}
+        <span class="help" id="phoneHelp">با تغییر شماره، از حساب خارج می‌شوید و باید دوباره وارد شوید.</span>
+      </div>
+      <div class="field">
+        <label for="email">ایمیل</label>
+        {# no server-side email validation exists; type=email is the only guard #}
+        <input type="email" id="email" name="email" value="{{ student.user.email }}" dir="ltr">
+      </div>
+    </div>
+    <button type="submit" class="btn btn-primary">ذخیره تغییرات</button>
+  </form>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  // REQUIREMENT 3: confirm only when the phone actually changed
+  var form = document.getElementById('profileForm');
+  var phone = document.getElementById('phone');
+  form.addEventListener('submit', function (e) {
+    if (phone.value !== phone.dataset.initial) {
+      if (!confirm('با تغییر شماره موبایل از حساب خارج می‌شوید و باید با شماره جدید وارد شوید. ادامه می‌دهید؟')) {
+        e.preventDefault();
+      }
+    }
+  });
+});
+</script>
+{% endblock %}

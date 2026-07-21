@@ -1,0 +1,55 @@
+{% extends 'shell/base_b.html' %}
+{% block title %}حق‌التدریس{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1 style="margin:0">حق‌التدریس</h1>
+    <p class="muted" style="margin:0">هر جلسه برگزارشده = ۲ ساعت × نرخ ساعتی شما.</p>
+  </div>
+  <span class="badge badge-primary">نرخ ساعتی: {{ hourly_rate|floatformat:0 }} تومان</span>
+</div>
+
+{% if rows %}
+  <div class="card">
+    <table class="ds-table">
+      <thead>
+        <tr>
+          <th scope="col">کلاس</th>
+          <th scope="col">سطح</th>
+          <th scope="col">جلسات برگزارشده</th>
+          <th scope="col">ساعت</th>
+          <th scope="col">مبلغ (تومان)</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in rows %}
+          <tr>
+            <td>{{ row.name }} {% if not row.is_active %}<span class="badge badge-outline">غیرفعال</span>{% endif %}</td>
+            <td>{{ row.level }}</td>
+            <td>{{ row.sessions }}</td>
+            <td>{{ row.hours }}</td>
+            <td>{{ row.payable|floatformat:0 }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+      <tfoot>
+        <tr>
+          <th scope="row" colspan="4" style="text-align:start">جمع کل قابل پرداخت</th>
+          <td><span class="badge badge-primary">{{ total|floatformat:0 }} تومان</span></td>
+        </tr>
+      </tfoot>
+    </table>
+    <p class="help" style="margin-top:12px">
+      واریز به کارت:
+      {% if card_number %}<span dir="ltr">{{ card_number }}</span>
+      {% else %}<a href="{% url 'institution:teacher_profile' %}">شماره کارت را در پروفایل ثبت کنید</a>{% endif %}
+    </p>
+  </div>
+{% else %}
+  <div class="card empty-state">
+    <i class="fa-regular fa-money-bill-1" aria-hidden="true"></i>
+    <p>هنوز کلاسی برای محاسبه حق‌التدریس ندارید.</p>
+  </div>
+{% endif %}
+{% endblock %}

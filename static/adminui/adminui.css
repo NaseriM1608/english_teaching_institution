@@ -1,0 +1,499 @@
+/* ============================================================================
+   Custom admin theme — full visual override of Django's default admin.
+   Loaded last (after admin/css/base.css) so these rules win.
+   Palette: "تخته و ماژیک" — spruce #123F33 / ink #0B241D / marker #FFC53D,
+   matching the public site's design system (static/ds/ds.css).
+   ========================================================================= */
+
+/* Estedad variable font (Persian display) — self-hosted via jsDelivr */
+@font-face {
+  font-family: 'Estedad';
+  src: url('https://cdn.jsdelivr.net/gh/aminabedi68/Estedad@8.5/fonts/Estedad%5Bwght%5D.woff2') format('woff2-variations');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  /* REQUIREMENT 2: Estedad is THE typeface for the whole admin — headings AND
+     body. Vazirmatn stays only as a Persian (never Latin) fallback if the
+     Estedad web font fails to load, so Persian text is never rendered by a
+     Latin font. Estedad is a variable font (100–900): the weight scale below
+     uses it deliberately at 5 steps. */
+  --au-font-body: 'Estedad', 'Vazirmatn', system-ui, sans-serif;
+  --au-font-head: 'Estedad', 'Vazirmatn', sans-serif;
+}
+
+/* Full theme override — remap every Django admin CSS variable so none of the
+   default blue/grey (#417690 / #79aec8) is ever rendered. */
+:root,
+html[data-theme="light"] {
+  /* brand palette */
+  --au-bg: #F4F6F4;
+  --au-surface: #ffffff;
+  --au-surface-2: #EDF2EE;
+  --au-text: #16211B;
+  --au-muted: #5C6B62;
+  --au-border: #DCE5DF;
+  --au-primary: #123F33;
+  --au-primary-d: #0B241D;
+  --au-accent: #FFC53D;
+  --au-accent-ink: #0B241D;
+  --au-zebra: #F1F5F1;
+  --au-hover: #E9F0EC;
+  --au-sidebar-bg: #0B241D;
+  --au-sidebar-2: #123F33;
+  --au-sidebar-text: #C9D7CE;
+  --au-sidebar-muted: #86988C;
+  --au-shadow: 0 6px 24px rgba(11, 36, 29, .08);
+  --au-radius: 14px;
+
+  /* ---- Django admin variable overrides (kills the default theme colors) ---- */
+  --primary: var(--au-primary);
+  --primary-fg: #fff;
+  --secondary: var(--au-primary);
+  --accent: var(--au-accent);
+  --body-fg: var(--au-text);
+  --body-bg: var(--au-bg);
+  --body-quiet-color: var(--au-muted);
+  --body-loud-color: var(--au-text);
+  --header-color: #fff;
+  --header-bg: var(--au-sidebar-bg);
+  --header-branding-color: #fff;
+  --header-link-color: #fff;
+  --breadcrumbs-fg: var(--au-muted);
+  --breadcrumbs-link-fg: var(--au-primary);
+  --breadcrumbs-bg: transparent;
+  --link-fg: var(--au-primary);
+  --link-hover-color: var(--au-primary-d);
+  --link-selected-fg: var(--au-primary-d);
+  --hairline-color: var(--au-border);
+  --border-color: var(--au-border);
+  --button-bg: var(--au-primary);
+  --button-fg: #fff;
+  --button-hover-bg: var(--au-primary-d);
+  --default-button-bg: var(--au-accent);
+  --default-button-hover-bg: #F0B62E;
+  --close-button-bg: #5C6B62;
+  --close-button-hover-bg: #16211B;
+  --delete-button-bg: #B3261E;
+  --delete-button-hover-bg: #8E1E18;
+  --object-tools-bg: var(--au-primary);
+  --object-tools-fg: #fff;
+  --object-tools-hover-bg: var(--au-primary-d);
+  --selected-row: var(--au-hover);
+  --selected-bg: var(--au-surface-2);
+  --darkened-bg: var(--au-surface-2);
+  --message-success-bg: #DFF0E4;
+  --message-warning-bg: #FFF3D6;
+  --message-error-bg: #F7DEDB;
+}
+
+/* Dark mode via CSS custom properties, toggled + persisted (see adminui.js).
+   Same family, ink-green instead of navy. */
+html[data-theme="dark"] {
+  --au-bg: #0A1712;
+  --au-surface: #10231C;
+  --au-surface-2: #163026;
+  --au-text: #E7F0EA;
+  --au-muted: #9DB4A8;
+  --au-border: #24423A;
+  --au-zebra: #132A21;
+  --au-hover: #1B3A2F;
+  --au-sidebar-bg: #071009;
+  --au-sidebar-2: #0F231B;
+  --au-sidebar-text: #C9D7CE;
+  --au-sidebar-muted: #7E948A;
+  --au-shadow: 0 6px 24px rgba(0, 0, 0, .35);
+
+  --primary-fg: #fff;
+  --body-fg: var(--au-text);
+  --body-bg: var(--au-bg);
+  --body-quiet-color: var(--au-muted);
+  --body-loud-color: #fff;
+  --border-color: var(--au-border);
+  --hairline-color: var(--au-border);
+  --darkened-bg: var(--au-surface-2);
+  --selected-bg: var(--au-surface-2);
+  --message-success-bg: #123024;
+  --message-warning-bg: #33290E;
+  --message-error-bg: #351512;
+}
+
+/* ---- base + deliberate Estedad type scale (REQUIREMENT 2) ----
+   page title 800 · section header 700 · field label / nav 600 · table value 500
+   · body 400 · helper text 400 — five weights, all one family (Estedad). */
+html, body {
+  background: var(--au-bg) !important;
+  color: var(--au-text);
+  font-family: var(--au-font-body);
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.75;
+}
+h1, h2, h3, h4, .au-brand, #content h1, .module h2, caption,
+.au-section-title, .au-card-num, .au-empty-title {
+  font-family: var(--au-font-head);
+  letter-spacing: -.01em;
+}
+#content h1 { font-size: 1.5rem; font-weight: 800; }          /* page title */
+.module > h2, .inline-group h2, fieldset > h2, caption,
+.au-app-card > h2 { font-weight: 700; }                        /* section header */
+.au-section-title { font-weight: 800; }
+label, .form-row label, th, .au-nav-app, .button, input[type=submit],
+.au-quick-btn, .au-app-link { font-weight: 600; }              /* labels / nav / buttons */
+#result_list tbody td, #result_list tbody th { font-weight: 500; } /* table values */
+.help, div.help, p.help, .au-help p, .au-breadcrumbs { font-weight: 400; }  /* helper / body */
+a:link, a:visited { color: var(--au-primary); }
+a:hover { color: var(--au-primary-d); }
+/* The quick-action buttons are <a> elements. The generic a:link rule above has
+   higher specificity than the single-class .au-quick-btn--primary color, so
+   without these the FILLED (spruce) primary buttons rendered spruce-on-spruce
+   (invisible). Keep their intended text colors with an a.-qualified rule. */
+a.au-quick-btn:link, a.au-quick-btn:visited { color: var(--au-text); }
+a.au-quick-btn--primary:link, a.au-quick-btn--primary:visited { color: #fff; }
+
+/* the "default" (save) button is marker-yellow: needs ink text for contrast */
+input[type=submit].default, .submit-row input.default {
+  color: var(--au-accent-ink) !important;
+}
+
+/* ============================ TOPBAR ==================================== */
+.au-topbar {
+  position: sticky; top: 0; z-index: 40;
+  display: flex; align-items: center; gap: 16px;
+  height: 60px; padding: 0 20px;
+  background: var(--au-sidebar-bg);
+  color: #fff; box-shadow: var(--au-shadow);
+}
+.au-brand a { color: #fff; font-weight: 700; font-size: 1.15rem; text-decoration: none;
+  display: flex; align-items: center; gap: 10px; }
+.au-brand .au-logo {
+  width: 32px; height: 32px; border-radius: 9px;
+  background: var(--au-accent);
+  display: grid; place-items: center; color: var(--au-accent-ink); font-size: 15px;
+}
+.au-topbar-right { margin-inline-start: auto; display: flex; align-items: center; gap: 14px; }
+.au-topbar-right a { color: #C9D7CE; text-decoration: none; font-size: 13px; }
+.au-topbar-right a:hover { color: #fff; }
+.au-user { color: #fff; font-weight: 600; font-size: 13px; }
+.au-linkbtn { background: none; border: 0; color: #C9D7CE; cursor: pointer; font: inherit; font-size: 13px; padding: 0; }
+.au-linkbtn:hover { color: #fff; }
+.au-iconbtn {
+  width: 40px; height: 40px; border: 0; cursor: pointer;
+  border-radius: 10px; background: rgba(255,255,255,.1); color: #fff;
+  display: grid; place-items: center; font-size: 16px; transition: background .15s;
+}
+.au-iconbtn:hover { background: rgba(255,255,255,.22); }
+
+/* ============================ SHELL / SIDEBAR ========================== */
+.au-shell { display: flex; min-height: calc(100vh - 60px); }
+.au-sidebar {
+  width: 250px; flex: 0 0 250px;
+  background: var(--au-sidebar-bg); color: var(--au-sidebar-text);
+  padding: 14px 10px; transition: width .2s ease; overflow-x: hidden;
+}
+.au-sidebar .au-nav-group { margin-bottom: 4px; }
+.au-nav-app {
+  width: 100%; display: flex; align-items: center; gap: 12px;
+  padding: 11px 12px; border: 0; cursor: pointer; text-align: start;
+  background: transparent; color: var(--au-sidebar-text);
+  border-radius: 10px; font: inherit; font-weight: 600; text-decoration: none;
+}
+.au-nav-app:hover { background: var(--au-sidebar-2); color: #fff; }
+.au-nav-app > i { width: 20px; text-align: center; font-size: 16px; color: var(--au-accent); }
+.au-nav-app .au-chevron { margin-inline-start: auto; font-size: 11px; transition: transform .2s; color: var(--au-sidebar-muted); }
+.au-nav-group.open .au-chevron { transform: rotate(90deg); }
+.au-nav-models { list-style: none; margin: 2px 0 6px; padding: 0 0 0 12px; display: none; }
+.au-nav-group.open .au-nav-models { display: block; }
+.au-nav-models a {
+  display: block; padding: 8px 12px 8px 24px; border-radius: 8px;
+  color: var(--au-sidebar-muted); text-decoration: none; font-size: 13px;
+}
+.au-nav-models a:hover { color: #fff; background: var(--au-sidebar-2); }
+.au-nav-models a.active { color: var(--au-accent-ink); background: var(--au-accent); }
+
+/* collapsed (icon-only) state */
+.au-sidebar.collapsed { width: 68px; flex-basis: 68px; }
+.au-sidebar.collapsed .au-nav-label,
+.au-sidebar.collapsed .au-chevron,
+.au-sidebar.collapsed .au-nav-models { display: none; }
+.au-sidebar.collapsed .au-nav-app { justify-content: center; padding: 11px 0; }
+
+.au-main { flex: 1 1 auto; min-width: 0; padding: 24px clamp(16px, 3vw, 34px); }
+
+/* breadcrumbs / titles */
+.au-breadcrumbs { font-size: 12.5px; color: var(--au-muted); margin-bottom: 16px; }
+.au-breadcrumbs a { color: var(--au-primary); text-decoration: none; }
+#content h1 { font-size: 1.5rem; margin: 0 0 18px; color: var(--au-text); }
+
+/* ============================ DASHBOARD CARDS ========================== */
+.au-cards {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 18px; margin-bottom: 26px;
+}
+.au-card {
+  display: flex; align-items: center; gap: 16px;
+  background: var(--au-surface); border: 1px solid var(--au-border);
+  border-radius: var(--au-radius); padding: 20px; box-shadow: var(--au-shadow);
+  transition: transform .15s, box-shadow .15s;
+}
+.au-card:hover { transform: translateY(-3px); box-shadow: 0 12px 30px rgba(11,36,29,.12); }
+.au-card-icon {
+  width: 52px; height: 52px; border-radius: 14px; flex: 0 0 52px;
+  display: grid; place-items: center; font-size: 22px; color: #fff;
+}
+.au-card:nth-child(1) .au-card-icon { background: var(--au-primary); }
+.au-card:nth-child(2) .au-card-icon { background: var(--au-accent); color: var(--au-accent-ink); }
+.au-card:nth-child(3) .au-card-icon { background: var(--au-sidebar-bg); }
+.au-card:nth-child(4) .au-card-icon { background: #1E7B41; }
+.au-card-num { font-family: var(--au-font-head); font-size: 1.9rem; font-weight: 700; line-height: 1; color: var(--au-text); }
+.au-card-label { display: block; margin-top: 6px; color: var(--au-muted); font-size: 13px; }
+
+/* app shortcut cards (replaces the default app-list table) */
+.au-app-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px,1fr)); gap: 18px; }
+.au-app-card {
+  background: var(--au-surface); border: 1px solid var(--au-border);
+  border-radius: var(--au-radius); box-shadow: var(--au-shadow); overflow: hidden;
+}
+.au-app-card > h2 {
+  display: flex; align-items: center; gap: 10px; margin: 0;
+  padding: 16px 18px; font-size: 1rem; color: var(--au-text);
+  background: var(--au-surface-2); border-bottom: 1px solid var(--au-border);
+}
+.au-app-card > h2 i { color: var(--au-primary); }
+.au-app-card ul { list-style: none; margin: 0; padding: 8px; }
+.au-app-card li a { display: block; padding: 9px 12px; border-radius: 8px; text-decoration: none; color: var(--au-text); }
+.au-app-card li a:hover { background: var(--au-hover); color: var(--au-primary-d); }
+
+/* ============================ MODULES / FORMS ========================== */
+.module, fieldset.module, .inline-group {
+  background: var(--au-surface) !important;
+  border: 1px solid var(--au-border);
+  border-radius: var(--au-radius);
+  box-shadow: var(--au-shadow);
+  margin-bottom: 20px; overflow: hidden;
+}
+.module > h2, .module caption, .inline-group h2, fieldset > h2 {
+  background: var(--au-surface-2); color: var(--au-text);
+  font-family: var(--au-font-head); font-size: .95rem; font-weight: 700;
+  padding: 13px 18px; border-bottom: 1px solid var(--au-border);
+  text-transform: none; letter-spacing: normal;
+}
+fieldset .form-row { border-bottom: 1px solid var(--au-border); padding: 12px 18px; }
+fieldset .form-row:last-child { border-bottom: 0; }
+/* a distinctly-styled custom section class (applied via ModelAdmin fieldsets) */
+fieldset.adminui-section { border: 1px solid var(--au-primary); }
+fieldset.adminui-section > h2 {
+  background: linear-gradient(135deg, rgba(18,63,51,.12), rgba(255,197,61,.16));
+  border-bottom: 1px solid var(--au-primary);
+}
+fieldset.adminui-section > h2::before { content: "\f0c9"; font-family: "Font Awesome 6 Free"; font-weight: 900; margin-inline-end: 8px; color: var(--au-primary); }
+
+/* inputs */
+input[type=text], input[type=password], input[type=email], input[type=url],
+input[type=number], input[type=tel], textarea, select, .vTextField {
+  background: var(--au-surface); color: var(--au-text);
+  border: 1px solid var(--au-border) !important; border-radius: 8px !important;
+  padding: 9px 12px !important;
+}
+input:focus, textarea:focus, select:focus { outline: 2px solid var(--au-primary); outline-offset: 1px; border-color: var(--au-primary) !important; }
+
+/* buttons */
+.button, input[type=submit], input[type=button], .submit-row input, a.button {
+  border-radius: 999px !important; font-family: var(--au-font-head);
+  font-weight: 600; box-shadow: none;
+}
+.submit-row { background: var(--au-surface); border: 1px solid var(--au-border); border-radius: var(--au-radius); box-shadow: var(--au-shadow); }
+
+/* ============================ LIST VIEW POLISH ======================== */
+#changelist .results, .results {
+  border: 1px solid var(--au-border); border-radius: var(--au-radius);
+  overflow: hidden; box-shadow: var(--au-shadow); background: var(--au-surface);
+}
+#result_list { border: 0; border-collapse: separate; border-spacing: 0; width: 100%; }
+#result_list thead th {
+  background: var(--au-surface-2); color: var(--au-muted);
+  border-bottom: 1px solid var(--au-border); padding: 12px 14px; font-weight: 600;
+}
+#result_list tbody td, #result_list tbody th { padding: 12px 14px; border-bottom: 1px solid var(--au-border); }
+#result_list tbody tr:nth-child(even) { background: var(--au-zebra); }
+#result_list tbody tr:hover { background: var(--au-hover); }
+/* colored status spans -> proper padded, rounded badge pills */
+#result_list tbody td span[style], #result_list tbody th span[style] {
+  display: inline-block; padding: 3px 11px; border-radius: 999px;
+  font-weight: 600; font-size: 12px; line-height: 1.5;
+}
+#changelist-filter { background: var(--au-surface); border: 1px solid var(--au-border); border-radius: var(--au-radius); box-shadow: var(--au-shadow); }
+/* stock admin paints .module h2 white (for a dark bg); our filter panel is
+   light, so set an explicit dark text color or "فیلتر" is white-on-light. */
+#changelist-filter h2 { background: var(--au-surface-2); color: var(--au-text); border-radius: var(--au-radius) var(--au-radius) 0 0; }
+#changelist-filter { color: var(--au-text); }
+.paginator { background: var(--au-surface); border-radius: 0 0 var(--au-radius) var(--au-radius); border-top: 1px solid var(--au-border); }
+.object-tools a { border-radius: 999px !important; font-family: var(--au-font-head); }
+
+/* messages */
+ul.messagelist li { border-radius: 10px; box-shadow: var(--au-shadow); border: 1px solid var(--au-border); }
+
+/* ============================ LOGIN PAGE =============================== */
+/* Split panel: brand panel (spruce/ink) + form card. The stock admin
+   login.css is NOT loaded (our admin/login.html overrides extrastyle),
+   so nothing fights this layout. */
+body.login { background: var(--au-bg) !important; }
+body.login #content { padding: 0; }
+.au-login {
+  display: grid; grid-template-columns: 1fr 1fr;
+  min-height: 100vh;
+}
+.au-login-brand {
+  background: var(--au-sidebar-bg); color: #fff;
+  display: flex; flex-direction: column; justify-content: center; gap: 12px;
+  padding: 48px;
+}
+.au-login-brand .au-logo {
+  width: 56px; height: 56px; border-radius: 14px; background: var(--au-accent);
+  display: grid; place-items: center; color: var(--au-accent-ink); font-size: 26px;
+  margin-bottom: 8px;
+}
+.au-login-brand h1 { color: #fff; font-size: 1.7rem; margin: 0; }
+.au-login-brand .au-mk {
+  display: inline-block; width: 72px; height: 9px; border-radius: 999px;
+  background: var(--au-accent); transform: rotate(-1.5deg);
+}
+.au-login-brand p { color: var(--au-sidebar-text); margin: 0; max-width: 40ch; }
+.au-login-panel {
+  display: flex; align-items: center; justify-content: center; padding: 32px;
+}
+.au-login-card {
+  width: 100%; max-width: 400px; background: var(--au-surface);
+  border: 1px solid var(--au-border); border-radius: var(--au-radius);
+  box-shadow: var(--au-shadow); padding: 32px;
+}
+.au-login-card h2 { margin: 0 0 18px; font-size: 1.2rem; }
+.au-login-card .form-row { margin-bottom: 14px; border: 0; padding: 0; }
+.au-login-card label { display: block; font-weight: 600; font-size: 13px; margin-bottom: 6px; color: var(--au-text); }
+.au-login-card input[type=text], .au-login-card input[type=password] { width: 100%; }
+.au-login-card .submit-row { border: 0; box-shadow: none; padding: 0; margin: 18px 0 0; background: transparent; }
+.au-login-card .submit-row input { width: 100%; }
+.au-login-card .errornote {
+  background: var(--message-error-bg); color: var(--au-text);
+  border: 1px solid var(--delete-button-bg); border-radius: 8px;
+  padding: 10px 14px; font-size: 13px; margin-bottom: 14px;
+}
+@media (max-width: 900px) {
+  .au-login { grid-template-columns: 1fr; }
+  .au-login-brand { min-height: 200px; padding: 32px; }
+}
+
+/* ============================ GUIDED-UX LAYER ========================= */
+/* Everything below serves the "hand it to a non-technical manager" rebuild:
+   help banners, big primary buttons, guided empty states, plain-language
+   delete warnings, and readable field helper text. */
+
+/* REQUIREMENT 5: one-line "what is this page" banner */
+.au-help {
+  display: flex; align-items: flex-start; gap: 12px;
+  background: var(--au-surface-2); border: 1px solid var(--au-border);
+  border-inline-start: 5px solid var(--au-primary);
+  border-radius: 12px; padding: 14px 16px; margin: 0 0 22px;
+}
+.au-help .au-help-icon { color: var(--au-primary); font-size: 20px; margin-top: 2px; }
+.au-help p { margin: 0; color: var(--au-text); font-size: 15px; line-height: 1.9; }
+.au-help-x {
+  margin-inline-start: auto; background: none; border: 0; cursor: pointer;
+  color: var(--au-muted); font-size: 22px; line-height: 1; padding: 0 4px;
+}
+.au-help-x:hover { color: var(--au-text); }
+.au-help.is-dismissed { display: none; }
+
+.au-section-title {
+  font-family: var(--au-font-head); font-size: 1.15rem; margin: 28px 0 14px;
+  color: var(--au-text);
+}
+
+/* REQUIREMENT 4: large, high-contrast primary action buttons */
+.au-quick {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 14px; margin-bottom: 8px;
+}
+.au-quick-btn {
+  display: flex; align-items: center; gap: 12px;
+  padding: 18px 20px; border-radius: 14px; text-decoration: none;
+  background: var(--au-surface); border: 1.5px solid var(--au-border);
+  color: var(--au-text); font-family: var(--au-font-head); font-weight: 600;
+  font-size: 1.02rem; box-shadow: var(--au-shadow);
+  transition: transform .12s, box-shadow .12s, background .12s;
+}
+.au-quick-btn i { font-size: 20px; color: var(--au-primary);
+  width: 42px; height: 42px; border-radius: 11px; flex: 0 0 42px;
+  display: grid; place-items: center; background: var(--au-surface-2); }
+.au-quick-btn:hover { transform: translateY(-2px); box-shadow: 0 12px 28px rgba(11,36,29,.14); }
+/* primary variant = filled spruce, clearly louder than the outline ones */
+.au-quick-btn--primary { background: var(--au-primary); color: #fff; border-color: var(--au-primary); }
+.au-quick-btn--primary i { background: rgba(255,255,255,.15); color: var(--au-accent); }
+.au-quick-btn--primary:hover { background: var(--au-primary-d); color: #fff; }
+
+/* app cards: per-section description + inline add link */
+.au-app-desc { margin: 0; padding: 10px 18px 0; color: var(--au-muted); font-size: 13.5px; line-height: 1.85; }
+.au-app-card li { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.au-app-link { flex: 1 1 auto; }
+.au-app-add {
+  flex: 0 0 auto; font-size: 12.5px; font-weight: 600; white-space: nowrap;
+  color: var(--au-primary) !important; background: var(--au-surface-2);
+  padding: 5px 12px !important; border-radius: 999px;
+}
+.au-app-add:hover { background: var(--au-accent) !important; color: var(--au-accent-ink) !important; }
+
+/* REQUIREMENT 6: friendly empty state */
+.au-empty {
+  text-align: center; padding: 54px 20px;
+  background: var(--au-surface); border: 1px dashed var(--au-border);
+  border-radius: var(--au-radius);
+}
+.au-empty > i { font-size: 46px; color: var(--au-sage); }
+.au-empty-title { font-family: var(--au-font-head); font-size: 1.15rem; margin: 16px 0 4px; color: var(--au-text); }
+.au-empty-sub { color: var(--au-muted); margin: 0 0 18px; }
+.au-empty .au-quick-btn { display: inline-flex; }
+
+/* REQUIREMENT 3: plain-language delete warning box */
+.au-danger-box {
+  display: flex; gap: 14px; align-items: flex-start;
+  background: var(--message-error-bg); border: 1px solid var(--delete-button-bg);
+  border-inline-start: 6px solid var(--delete-button-bg);
+  border-radius: 12px; padding: 16px 18px; margin: 0 0 22px;
+}
+.au-danger-box > i { color: var(--delete-button-bg); font-size: 24px; margin-top: 2px; }
+.au-danger-box strong { display: block; font-family: var(--au-font-head); font-size: 1.05rem; margin-bottom: 6px; color: var(--au-text); }
+.au-danger-box p { margin: 4px 0; color: var(--au-text); font-size: 14.5px; line-height: 1.85; }
+.au-danger-obj { font-weight: 600; }
+.au-danger-note { color: var(--delete-button-bg) !important; font-weight: 600; }
+
+/* REQUIREMENT 1/3: bigger labels + a visible helper text under each field */
+.form-row label, fieldset .form-row > div > label { font-weight: 600; color: var(--au-text); }
+.help, .form-row .help, div.help, p.help, .help li {
+  color: var(--au-muted) !important; font-size: 12.8px !important; line-height: 1.7;
+  margin-top: 5px !important; padding: 0 !important;
+}
+.help:before { content: none !important; }
+
+/* REQUIREMENT 4: make the changelist "add" button unmistakably the loud action */
+.object-tools a.addlink {
+  background: var(--au-accent) !important; color: var(--au-accent-ink) !important;
+  font-weight: 700; padding: 9px 18px !important;
+}
+
+/* ============================ RESPONSIVE ============================== */
+@media (max-width: 768px) {
+  .au-sidebar {
+    position: fixed; top: 60px; bottom: 0; inset-inline-start: 0; z-index: 39;
+    width: 250px; flex-basis: 250px; transform: translateX(-110%);
+    box-shadow: var(--au-shadow);
+  }
+  html[dir="rtl"] .au-sidebar { transform: translateX(110%); }
+  .au-sidebar.mobile-open { transform: translateX(0); }
+  .au-main { padding: 16px; }
+  .au-cards { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 480px) {
+  .au-cards { grid-template-columns: 1fr; }
+}

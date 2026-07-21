@@ -1,0 +1,18 @@
+{% extends "admin/delete_confirmation.html" %}
+{% load i18n adminfa %}
+
+{# REQUIREMENT 3: a plain-language, real-world consequence naming the actual
+   item — shown above Django's (already Persian) confirmation form. #}
+
+{% block content %}
+  <div class="au-danger-box">
+    <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
+    <div>
+      <strong>مطمئن هستید که می‌خواهید حذف کنید؟</strong>
+      {% if delete_warning %}<p>{{ delete_warning }}</p>{% endif %}
+      <p class="au-danger-obj">مورد انتخاب‌شده: «{{ object }}»</p>
+      <p class="au-danger-note">این کار قابل بازگشت نیست.</p>
+    </div>
+  </div>
+  {{ block.super }}
+{% endblock %}

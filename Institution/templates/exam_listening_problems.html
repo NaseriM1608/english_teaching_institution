@@ -1,0 +1,11 @@
+{% extends 'shell/base_c.html' %}
+{% block title %}آزمون کلاس | لیسنینگ{% endblock %}
+{% block section_label %}بخش ۴ از ۴: لیسنینگ{% endblock %}
+{% block section_pct %}100{% endblock %}
+
+{% block content %}
+{# REQUIREMENT 1: form now targets the real submit view (was action="#", losing answers) #}
+{% url 'institution:submit_exam_listening_answers' exam_result_id=exam_result.id as submit_url %}
+{# REQUIREMENT 4: finality — this POST runs finalize_exam() server-side #}
+{% include 'shell/_listening_body.html' with form_action=submit_url submit_label='پایان آزمون' confirm_text='با ثبت این بخش، آزمون نهایی و نمره‌گذاری می‌شود. ادامه می‌دهید؟' %}
+{% endblock %}

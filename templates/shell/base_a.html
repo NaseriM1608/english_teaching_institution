@@ -1,0 +1,35 @@
+{% extends 'shell/base.html' %}
+{% block shell %}
+<!-- shell-A:start -->
+<a class="skip-link" href="#main">پرش به محتوا</a>
+<header class="ds-header">
+  <button type="button" class="ds-burger" id="dsBurger" aria-label="منو"><i class="fa-solid fa-bars" aria-hidden="true"></i></button>
+  <a class="ds-logo" href="{% url 'institution:home' %}"><i class="fa-solid fa-graduation-cap" aria-hidden="true"></i><span>آموزشگاه</span></a>
+  <nav class="ds-nav" id="dsNav" aria-label="ناوبری اصلی">
+    <a href="{% url 'institution:home' %}">خانه</a>
+    {% if user.is_authenticated and user.user_type == 'S' %}
+      <a href="{% url 'institution:student_dashboard' %}">داشبورد</a>
+      <a href="{% url 'institution:student_classes_list' %}">کلاس‌ها</a>
+      <a href="{% url 'institution:partner_up' %}">هم‌تمرین</a>
+      <a href="{% url 'institution:student_profile' %}">پروفایل</a>
+    {% elif user.is_authenticated and user.user_type == 'T' %}
+      <a href="{% url 'institution:teacher_dashboard' %}">داشبورد تدریس</a>
+    {% endif %}
+  </nav>
+  <div class="ds-auth">
+    {% if user.is_authenticated %}
+      {# superusers often have no first/last name -> get_full_name is a blank space; fall back to the phone so it's always clear WHO is logged in #}
+      <span class="ds-user">{{ user.get_full_name.strip|default:user.username }}</span>
+      <a class="btn btn-secondary btn-sm" href="{% url 'accounts:logout' %}">خروج</a>
+    {% else %}
+      <a class="btn btn-primary btn-sm" href="{% url 'accounts:login' %}">ورود</a>
+    {% endif %}
+  </div>
+</header>
+<!-- shell-A:end -->
+<main class="ds-main-a" id="main">
+  {% include 'shell/_messages.html' %}
+  {% block content %}{% endblock %}
+</main>
+{% block footer %}{% endblock %}
+{% endblock %}

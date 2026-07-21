@@ -90,7 +90,8 @@ class ClassAdminForm(forms.ModelForm):
         choices=DAYS_OF_WEEK,
         widget=forms.CheckboxSelectMultiple(),
         required=False,
-        label='روزهای کلاس'
+        label='روزهای کلاس',
+        help_text='روزهایی از هفته که این کلاس برگزار می‌شود را تیک بزنید.'
     )
 
     class Meta:

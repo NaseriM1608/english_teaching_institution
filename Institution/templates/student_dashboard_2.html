@@ -1,0 +1,53 @@
+{% extends 'shell/base_a.html' %}
+{% block title %}انتخاب کلاس{% endblock %}
+
+{% block content %}
+{# REQUIREMENT 1: pick-a-class hero #}
+<div class="page-head">
+  <div>
+    <h1>سلام، {{ student.user.get_full_name }}</h1>
+    <p class="muted">هنوز در کلاسی ثبت‌نام نکرده‌اید. کلاس‌های زیر با سطح شما هماهنگ‌اند.</p>
+  </div>
+  <span class="badge badge-primary">سطح {{ student.current_level }}</span>
+</div>
+
+{# REQUIREMENT 4: partner promo / pending #}
+{% if not partner_request %}
+  <div class="card" style="display:flex;align-items:center;gap:16px;flex-wrap:wrap">
+    <i class="fa-solid fa-user-group" aria-hidden="true" style="color:var(--primary);font-size:24px"></i>
+    <div style="flex:1">تا شروع کلاس، با یک هم‌تمرین هم‌سطح مکالمه تمرین کنید.</div>
+    <a class="btn btn-secondary" href="{% url 'institution:partner_up' %}">پیدا کردن هم‌تمرین</a>
+  </div>
+{% else %}
+  <div class="card" style="display:flex;align-items:center;gap:16px">
+    <i class="fa-regular fa-hourglass-half" aria-hidden="true" style="color:var(--warning);font-size:24px"></i>
+    <div>درخواست هم‌تمرین شما ثبت شده و در انتظار جفت‌شدن است.</div>
+  </div>
+{% endif %}
+
+<h2 style="margin-top:24px">کلاس‌های سطح شما</h2>
+{% if classes %}
+  {# REQUIREMENT 2: class cards with POST enroll (GET links do nothing server-side) #}
+  <div class="grid-3">
+    {% for class in classes %}
+      <div class="card">
+        <h3>{{ class.name }}</h3>
+        <div class="row-item"><span class="muted">استاد:</span><span>{{ class.teacher.user.get_full_name }}</span></div>
+        <div class="row-item"><span class="muted">روزها:</span><span>{{ class.get_days_display }}</span></div>
+        <div class="row-item"><span class="muted">ساعت:</span><span dir="ltr">{{ class.time|time:"H:i" }}</span></div>
+        <form method="post" action="{% url 'institution:enroll_to_class' class_id=class.id %}" style="margin-top:12px">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-primary btn-block">ثبت‌نام</button>
+        </form>
+      </div>
+    {% endfor %}
+  </div>
+{% else %}
+  {# REQUIREMENT 3: empty state #}
+  <div class="card empty-state">
+    <i class="fa-regular fa-calendar-xmark" aria-hidden="true"></i>
+    <p>در حال حاضر کلاسی برای سطح شما ارائه نمی‌شود.</p>
+    <a class="btn btn-secondary" href="{% url 'institution:partner_up' %}">فعلا یک هم‌تمرین پیدا کنید</a>
+  </div>
+{% endif %}
+{% endblock %}

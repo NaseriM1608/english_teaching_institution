@@ -1,0 +1,21 @@
+{% load static %}<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}آموزشگاه{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  {# Vazirmatn = body (fa), Literata = English reading passages only. Estedad (display) is @font-face'd in ds.css via jsDelivr. #}
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;700;800&family=Literata:opsz,wght@7..72,400;7..72,600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+  <link rel="stylesheet" href="{% static 'ds/ds.css' %}">
+  {% block extra_css %}{% endblock %}
+</head>
+<body>
+{% block shell %}{% endblock %}
+<script src="{% static 'ds/ds.js' %}" defer></script>
+{% block extra_js %}{% endblock %}
+</body>
+</html>

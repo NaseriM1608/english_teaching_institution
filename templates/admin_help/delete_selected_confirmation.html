@@ -1,0 +1,17 @@
+{% extends "admin/delete_selected_confirmation.html" %}
+{% load i18n adminfa %}
+
+{# REQUIREMENT 3: plain-language warning for the bulk-delete action, naming the
+   section being emptied — shown above Django's (already Persian) confirmation. #}
+
+{% block content %}
+  <div class="au-danger-box">
+    <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
+    <div>
+      <strong>حذف گروهی موارد انتخاب‌شده</strong>
+      <p>موارد انتخاب‌شده از بخش «{{ opts|fa_model }}» و همه اطلاعات وابسته به آن‌ها برای همیشه حذف می‌شوند.</p>
+      <p class="au-danger-note">این کار قابل بازگشت نیست. اگر مطمئن نیستید، «بازگشت» را بزنید.</p>
+    </div>
+  </div>
+  {{ block.super }}
+{% endblock %}

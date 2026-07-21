@@ -1,0 +1,106 @@
+{% extends 'shell/base_b.html' %}
+{% block title %}حضور و غیاب | {{ classroom.name }}{% endblock %}
+
+{% block content %}
+{# REQUIREMENT 1: header context + back link #}
+<div class="page-head">
+  <div>
+    <h1 style="margin:0">حضور و غیاب: {{ classroom.name }} ({{ classroom.level }})</h1>
+    <p class="muted" style="margin:0" id="todayDate"></p>
+  </div>
+  <a class="btn btn-secondary btn-sm" href="{% url 'institution:class_dashboard' class_id=classroom.id %}">بازگشت به داشبورد کلاس</a>
+</div>
+
+{% if enrollments %}
+<form method="POST" action="{% url 'institution:take_attendance' class_id=classroom.id %}" id="attForm">
+  {% csrf_token %}
+  <div class="card">
+    {# REQUIREMENT 4: bulk action #}
+    <div style="margin-bottom:12px">
+      <button type="button" class="btn btn-secondary btn-sm" id="allPresent">همه حاضر</button>
+    </div>
+
+    <div class="row-list">
+      {% for enrollment in enrollments %}
+        {# REQUIREMENT 2/3: prefilled P/A control; unmarked rows start with NEITHER checked #}
+        <fieldset class="q row-item att-row" style="border-bottom:1px solid var(--border)">
+          <legend class="sr-only">{{ enrollment.student.user.first_name }} {{ enrollment.student.user.last_name }}</legend>
+          <span class="avatar" aria-hidden="true" style="width:36px;height:36px;font-size:15px;flex-basis:36px">
+            {{ enrollment.student.user.first_name|first|default:"د" }}
+          </span>
+          <span style="flex:1">{{ enrollment.student.user.first_name }} {{ enrollment.student.user.last_name }}</span>
+          {% if enrollment.attendance_status is None %}
+            <span class="badge badge-outline unmarked-tag">ثبت نشده</span>
+          {% endif %}
+          <label class="chip chip-p">
+            <input type="radio" class="att-radio" name="attendance_{{ enrollment.id }}" value="P"
+                   {% if enrollment.attendance_status == 'P' %}checked{% endif %}>
+            <span>حاضر</span>
+          </label>
+          <label class="chip chip-a">
+            <input type="radio" class="att-radio" name="attendance_{{ enrollment.id }}" value="A"
+                   {% if enrollment.attendance_status == 'A' %}checked{% endif %}>
+            <span>غایب</span>
+          </label>
+        </fieldset>
+      {% endfor %}
+    </div>
+  </div>
+
+  {# REQUIREMENT 5: sticky summary + save (resubmission-safe server-side) #}
+  <div class="sticky-footer">
+    <span aria-live="polite" id="attSummary" class="muted"></span>
+    <button type="submit" class="btn btn-primary" style="margin-inline-start:auto">ذخیره</button>
+  </div>
+</form>
+{% else %}
+  {# REQUIREMENT 6: empty state — no submit #}
+  <div class="card empty-state">
+    <i class="fa-regular fa-folder-open" aria-hidden="true"></i>
+    <p>دانش‌آموزی در این کلاس ثبت‌نام نکرده است.</p>
+    <a class="btn btn-secondary" href="{% url 'institution:class_dashboard' class_id=classroom.id %}">بازگشت</a>
+  </div>
+{% endif %}
+{% endblock %}
+
+{% block extra_css %}
+<style>
+  .chip-p:has(input:checked){background:var(--success);border-color:var(--success);color:#fff}
+  .chip-a:has(input:checked){background:var(--danger);border-color:var(--danger);color:#fff}
+  .att-row{gap:8px}
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  document.getElementById('todayDate').textContent = new Date().toLocaleDateString('fa-IR');
+
+  var rows = Array.prototype.slice.call(document.querySelectorAll('.att-row'));
+  var summary = document.getElementById('attSummary');
+
+  function update() {
+    var p = 0, a = 0, none = 0;
+    rows.forEach(function (row) {
+      var checked = row.querySelector('input:checked');
+      var tag = row.querySelector('.unmarked-tag');
+      if (tag) tag.hidden = !!checked;
+      if (!checked) none += 1;
+      else if (checked.value === 'P') p += 1;
+      else a += 1;
+    });
+    summary.textContent = 'حاضر: ' + p + '، غایب: ' + a + '، ثبت‌نشده: ' + none;
+  }
+  document.querySelectorAll('.att-radio').forEach(function (r) { r.addEventListener('change', update); });
+
+  document.getElementById('allPresent').addEventListener('click', function () {
+    rows.forEach(function (row) {
+      var p = row.querySelector('input[value=P]');
+      if (p) p.checked = true;
+    });
+    update();
+  });
+  update();
+});
+</script>
+{% endblock %}

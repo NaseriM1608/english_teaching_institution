@@ -1,0 +1,111 @@
+{% extends 'shell/base_b.html' %}
+{% block title %}ثبت نمرات | {{ data.student_name }}{% endblock %}
+
+{% block content %}
+{# REQUIREMENT 1: context header — data.* (the view nests everything under `data`) #}
+<div class="page-head">
+  <div>
+    <h1 style="margin:0">{{ data.student_name }}</h1>
+    <p class="muted" style="margin:0">سطح: {{ data.classroom_name }}</p>
+  </div>
+  <a class="btn btn-secondary btn-sm" href="{% url 'institution:class_dashboard' class_id=class_id %}">بازگشت به داشبورد کلاس</a>
+</div>
+
+<form method="post" class="card" id="scoresForm">
+  {% csrf_token %}
+  {# REQUIREMENT 2/3: score matrix (0–20, step .5); disabled column when no exam result exists #}
+  <table class="ds-table" id="scoreMatrix">
+    <thead>
+      <tr>
+        <th scope="col">مهارت</th>
+        <th scope="col">میان‌ترم{% if not has_midterm %} <span class="badge badge-outline">آزمونی ثبت نشده</span>{% endif %}</th>
+        <th scope="col">پایان‌ترم{% if not has_final %} <span class="badge badge-outline">آزمونی ثبت نشده</span>{% endif %}</th>
+        <th scope="col">پیش‌نمایش نمره نهایی</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr data-skill="reading">
+        <th scope="row">ریدینگ</th>
+        <td><input type="number" id="mid_reading" name="mid_reading" min="0" max="20" step="any"
+                   value="{{ data.mid_reading|default_if_none:''|floatformat:1 }}"
+                   aria-label="میان‌ترم ریدینگ" {% if not has_midterm %}disabled placeholder="-"{% endif %}></td>
+        <td><input type="number" id="final_reading" name="final_reading" min="0" max="20" step="any"
+                   value="{{ data.final_reading|default_if_none:''|floatformat:1 }}"
+                   aria-label="پایان‌ترم ریدینگ" {% if not has_final %}disabled placeholder="-"{% endif %}></td>
+        <td class="preview muted" aria-live="polite">-</td>
+      </tr>
+      <tr data-skill="writing">
+        <th scope="row">رایتینگ</th>
+        <td><input type="number" id="mid_writing" name="mid_writing" min="0" max="20" step="any"
+                   value="{{ data.mid_writing|default_if_none:''|floatformat:1 }}"
+                   aria-label="میان‌ترم رایتینگ" {% if not has_midterm %}disabled placeholder="-"{% endif %}></td>
+        <td><input type="number" id="final_writing" name="final_writing" min="0" max="20" step="any"
+                   value="{{ data.final_writing|default_if_none:''|floatformat:1 }}"
+                   aria-label="پایان‌ترم رایتینگ" {% if not has_final %}disabled placeholder="-"{% endif %}></td>
+        <td class="preview muted" aria-live="polite">-</td>
+      </tr>
+      <tr data-skill="listening">
+        <th scope="row">لیسنینگ</th>
+        <td><input type="number" id="mid_listening" name="mid_listening" min="0" max="20" step="any"
+                   value="{{ data.mid_listening|default_if_none:''|floatformat:1 }}"
+                   aria-label="میان‌ترم لیسنینگ" {% if not has_midterm %}disabled placeholder="-"{% endif %}></td>
+        <td><input type="number" id="final_listening" name="final_listening" min="0" max="20" step="any"
+                   value="{{ data.final_listening|default_if_none:''|floatformat:1 }}"
+                   aria-label="پایان‌ترم لیسنینگ" {% if not has_final %}disabled placeholder="-"{% endif %}></td>
+        <td class="preview muted" aria-live="polite">-</td>
+      </tr>
+      <tr data-skill="test">
+        <th scope="row">تستی</th>
+        <td><input type="number" id="mid_test" name="mid_test" min="0" max="20" step="any"
+                   value="{{ data.mid_test|default_if_none:''|floatformat:1 }}"
+                   aria-label="میان‌ترم تستی" {% if not has_midterm %}disabled placeholder="-"{% endif %}></td>
+        <td><input type="number" id="final_test" name="final_test" min="0" max="20" step="any"
+                   value="{{ data.final_test|default_if_none:''|floatformat:1 }}"
+                   aria-label="پایان‌ترم تستی" {% if not has_final %}disabled placeholder="-"{% endif %}></td>
+        <td class="preview muted" aria-live="polite">-</td>
+      </tr>
+    </tbody>
+  </table>
+
+  {# REQUIREMENT 4: extra grades with model validator caps #}
+  <div class="grid-2" style="margin-top:16px">
+    <div class="field">
+      <label for="class_activity">فعالیت کلاسی (۰ تا ۱۰)</label>
+      <input type="number" id="class_activity" name="class_activity" min="0" max="10" step="1"
+             value="{{ data.class_activity|default_if_none:'' }}">
+    </div>
+    <div class="field">
+      <label for="teacher_extra">نمره تشویقی معلم (۰ تا ۵)</label>
+      <input type="number" id="teacher_extra" name="teacher_extra" min="0" max="5" step="1"
+             value="{{ data.teacher_extra|default_if_none:'' }}">
+    </div>
+  </div>
+
+  <p class="help">پیش‌نمایش: نمره نهایی هر مهارت = ۰٫۶ × پایان‌ترم + ۰٫۴ × میان‌ترم (محاسبه نهایی با سرور است).</p>
+  {# REQUIREMENT 6: save #}
+  <button type="submit" class="btn btn-primary">ذخیره نمرات</button>
+</form>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  // REQUIREMENT 5: live preview mirrors the server formula (0.6*final + 0.4*mid, rounded)
+  var rows = document.querySelectorAll('#scoreMatrix tbody tr');
+  rows.forEach(function (row) {
+    var inputs = row.querySelectorAll('input');
+    var mid = inputs[0], fin = inputs[1];
+    var preview = row.querySelector('.preview');
+    function calc() {
+      if (mid.value !== '' && fin.value !== '') {
+        preview.textContent = Math.round(0.6 * parseFloat(fin.value) + 0.4 * parseFloat(mid.value));
+      } else {
+        preview.textContent = '-';
+      }
+    }
+    [mid, fin].forEach(function (el) { el.addEventListener('input', calc); });
+    calc();
+  });
+});
+</script>
+{% endblock %}

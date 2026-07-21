@@ -1,0 +1,43 @@
+{% extends 'shell/base_b.html' %}
+{% block title %}ویرایش آزمون | {{ exam.name }}{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <h1>ویرایش {{ exam.name }}</h1>
+  <a class="btn btn-secondary btn-sm" href="{% url 'institution:class_dashboard' exam.classroom.id %}">بازگشت به داشبورد کلاس</a>
+</div>
+
+{# REQUIREMENT 3: results lock — server rejects the POST too #}
+{% if has_results %}
+  <div class="alert alert-warning" role="alert" style="margin-bottom:16px">
+    <i class="fa-solid fa-lock" aria-hidden="true"></i>
+    دانش‌آموزان این آزمون را شروع کرده‌اند؛ ویرایش غیرفعال است.
+  </div>
+{% endif %}
+
+{% url 'institution:edit_exam' exam.id as form_action %}
+{% include 'shell/_exam_builder.html' with form_action=form_action exam_type_value=exam.exam_type scheduled_value=exam.scheduled_date|date:"Y-m-d\TH:i" locked=has_results questions_json=existing_questions_json %}
+
+{# REQUIREMENT 4: delete exam — POST + confirm; hidden once results exist (server refuses anyway) #}
+{% if not has_results %}
+  <form method="post" action="{% url 'institution:delete_exam' exam.id %}" id="deleteForm" style="margin-top:16px;text-align:center">
+    {% csrf_token %}
+    <button type="submit" class="btn btn-danger">حذف آزمون</button>
+  </form>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  var deleteForm = document.getElementById('deleteForm');
+  if (deleteForm) {
+    deleteForm.addEventListener('submit', function (e) {
+      if (!confirm('آزمون و همه سوالات آن حذف می‌شود. (اگر دانش‌آموزی در آن شرکت کرده باشد، سرور حذف را رد می‌کند.) ادامه می‌دهید؟')) {
+        e.preventDefault();
+      }
+    });
+  }
+});
+</script>
+{% endblock %}

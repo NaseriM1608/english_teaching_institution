@@ -1,0 +1,151 @@
+{% extends 'shell/base_a.html' %}
+{% block title %}ثبت‌نام{% endblock %}
+
+{% block content %}
+<div class="card auth-card">
+  <h1>ثبت‌نام</h1>
+  <p class="muted">پس از تایید شماره موبایل، حساب دانش‌آموزی شما ساخته می‌شود.</p>
+
+  <div role="alert" class="inline-alert" id="errBox" hidden></div>
+
+  {# REQUIREMENT 1: step 1 — names + phone #}
+  <div id="step1">
+    <div class="field">
+      <label for="firstName">نام</label>
+      <input type="text" id="firstName" name="firstName" autocomplete="given-name">
+    </div>
+    <div class="field">
+      <label for="lastName">نام خانوادگی</label>
+      <input type="text" id="lastName" name="lastName" autocomplete="family-name">
+    </div>
+    <div class="field">
+      <label for="phone">شماره موبایل</label>
+      <input type="tel" id="phone" name="phone" maxlength="11" inputmode="numeric"
+             placeholder="09xxxxxxxxx" dir="ltr" autocomplete="tel">
+    </div>
+    <button type="button" class="btn btn-primary btn-block" id="sendBtn" disabled>ارسال کد تایید</button>
+  </div>
+
+  {# REQUIREMENT 2: step 2 — OTP #}
+  <div id="step2" hidden>
+    <div class="field" style="margin-top:16px">
+      <label for="otp">کد تایید ۵ رقمی</label>
+      <input type="text" id="otp" name="otp" maxlength="5" inputmode="numeric"
+             autocomplete="one-time-code" dir="ltr">
+    </div>
+    <button type="button" class="btn btn-primary btn-block" id="verifyBtn">تایید و ثبت‌نام</button>
+    <button type="button" class="btn btn-secondary btn-block" id="resendBtn" disabled style="margin-top:8px">
+      ارسال مجدد تا <span id="cooldown">90</span> ثانیه
+    </button>
+  </div>
+
+  {# REQUIREMENT 5: links #}
+  <p style="margin-top:20px;text-align:center">
+    <a href="{% url 'accounts:login' %}">ورود</a>
+    &nbsp;|&nbsp;
+    <a href="{% url 'accounts:sign_up_with_pass' %}">ثبت‌نام با رمز عبور</a>
+  </p>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  var firstName = document.getElementById('firstName');
+  var lastName = document.getElementById('lastName');
+  var phone = document.getElementById('phone');
+  var otp = document.getElementById('otp');
+  var sendBtn = document.getElementById('sendBtn');
+  var verifyBtn = document.getElementById('verifyBtn');
+  var resendBtn = document.getElementById('resendBtn');
+  var errBox = document.getElementById('errBox');
+  var loginUrl = "{% url 'accounts:login' %}";
+  var COOLDOWN = 90; // mirrors server OTP_COOLDOWN_SECONDS
+
+  function showError(msg, withLoginLink) {
+    errBox.textContent = msg;
+    if (withLoginLink) {
+      var a = document.createElement('a');
+      a.href = loginUrl;
+      a.textContent = ' قبلا ثبت‌نام کرده‌اید؟ وارد شوید';
+      errBox.appendChild(a);
+    }
+    errBox.hidden = !msg;
+  }
+  function pending(btn, on) {
+    btn.disabled = on;
+    if (on) { btn.dataset.label = btn.textContent; btn.textContent = 'لطفا صبر کنید…'; }
+    else if (btn.dataset.label) { btn.textContent = btn.dataset.label; }
+  }
+
+  // REQUIREMENT 1: names required + valid phone
+  function gate() {
+    sendBtn.disabled = !(firstName.value.trim() && lastName.value.trim() && /^09\d{9}$/.test(phone.value));
+  }
+  [firstName, lastName, phone].forEach(function (el) { el.addEventListener('input', gate); });
+
+  function startCooldown() {
+    var left = COOLDOWN;
+    resendBtn.disabled = true;
+    resendBtn.innerHTML = 'ارسال مجدد تا <span id="cooldown">' + left + '</span> ثانیه';
+    var iv = setInterval(function () {
+      left -= 1;
+      var span = document.getElementById('cooldown');
+      if (span) span.textContent = left;
+      if (left <= 0) {
+        clearInterval(iv);
+        resendBtn.disabled = false;
+        resendBtn.textContent = 'ارسال مجدد کد';
+      }
+    }, 1000);
+  }
+
+  function sendOtp(btn) {
+    showError('');
+    pending(btn, true);
+    dsPost('send-signup-otp/', {
+      firstName: firstName.value.trim(),
+      lastName: lastName.value.trim(),
+      phone: phone.value
+    }).then(function (r) {
+      pending(btn, false);
+      if (r.status === 200) {
+        document.getElementById('step2').hidden = false;
+        [firstName, lastName, phone].forEach(function (el) { el.readOnly = true; });
+        otp.focus();
+        startCooldown();
+      } else {
+        // REQUIREMENT 3: duplicate-phone error links to login
+        var dup = (r.body.error || '').indexOf('قبلا ثبت‌نام') !== -1;
+        showError(r.body.error || 'خطایی رخ داد', dup);
+      }
+    });
+  }
+
+  sendBtn.addEventListener('click', function () { sendOtp(sendBtn); });
+  resendBtn.addEventListener('click', function () { sendOtp(resendBtn); });
+
+  function verify() {
+    showError('');
+    pending(verifyBtn, true);
+    dsPost('verify-signup-otp/', { phone: phone.value, otp: otp.value }).then(function (r) {
+      pending(verifyBtn, false);
+      if (r.status === 200 && r.body.redirect) {
+        window.location = r.body.redirect;
+      } else {
+        var msg = r.body.error || 'خطایی رخ داد';
+        // REQUIREMENT 4: signup-cache expiry (10 min TTL) → back to step 1, fields kept
+        if (msg.indexOf('اطلاعات ثبت‌نام یافت نشد') !== -1) {
+          document.getElementById('step2').hidden = true;
+          [firstName, lastName, phone].forEach(function (el) { el.readOnly = false; });
+          gate();
+        }
+        showError(msg);
+      }
+    });
+  }
+  verifyBtn.addEventListener('click', verify);
+  otp.addEventListener('keydown', function (e) { if (e.key === 'Enter') verify(); });
+});
+</script>
+{% endblock %}

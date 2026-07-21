@@ -1,0 +1,121 @@
+{% load i18n static adminfa %}<!DOCTYPE html>
+{% get_current_language as LANGUAGE_CODE %}{% get_current_language_bidi as LANGUAGE_BIDI %}
+<html lang="{{ LANGUAGE_CODE|default:'en-us' }}" dir="{{ LANGUAGE_BIDI|yesno:'rtl,ltr,auto' }}">
+<head>
+<title>{% block title %}{% endblock %}</title>
+<meta charset="utf-8">
+{% block responsive %}<meta name="viewport" content="width=device-width, initial-scale=1.0">{% endblock %}
+
+{# REQUIREMENT 1: keep Django's base.css for widget structure, then override it entirely below #}
+<link rel="stylesheet" href="{% block stylesheet %}{% static 'admin/css/base.css' %}{% endblock %}">
+{% block dark-mode-vars %}<link rel="stylesheet" href="{% static 'admin/css/dark_mode.css' %}">{% endblock %}
+{% block extrastyle %}{% endblock %}
+{% if LANGUAGE_BIDI %}<link rel="stylesheet" href="{% block rtl %}{% static 'admin/css/rtl.css' %}{% endblock %}">{% endif %}
+
+{# Font pair: Estedad headings (self-hosted via @font-face in adminui.css) + Vazirmatn body #}
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+{# REQUIREMENT 3: icon set (Font Awesome via CDN) #}
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+
+{# REQUIREMENT 1: custom admin.css, loaded LAST so it fully overrides the default theme #}
+<link rel="stylesheet" href="{% static 'adminui/adminui.css' %}">
+
+{# REQUIREMENT 7: apply the saved theme before first paint (no flash) #}
+<script>(function(){try{var t=localStorage.getItem('au-theme')||'light';document.documentElement.setAttribute('data-theme',t);}catch(e){document.documentElement.setAttribute('data-theme','light');}})();</script>
+<script src="{% static 'adminui/adminui.js' %}" defer></script>
+
+{% block extrahead %}{% endblock %}
+{% block blockbots %}<meta name="robots" content="NONE,NOARCHIVE">{% endblock %}
+</head>
+
+<body class="{% if is_popup %}popup {% endif %}{% block bodyclass %}{% endblock %}"
+      data-admin-utc-offset="{% now 'Z' %}">
+
+{% if not is_popup and has_permission %}
+  {# ---------------------------- TOPBAR ----------------------------Gated on has_permission: on the login page there is no sidebar and nouser tools, so rendering the topbar there produced orphan controls(a hamburger toggling a nonexistent sidebar). #}
+  <header class="au-topbar">
+    {# REQUIREMENT 8: hamburger toggles the sidebar on small screens #}
+    <button id="au-hamburger" class="au-iconbtn" type="button" aria-label="menu"><i class="fa-solid fa-bars"></i></button>
+    <div class="au-brand">{% block branding %}{% endblock %}</div>
+    <div class="au-topbar-right">
+      {# REQUIREMENT 7: light/dark toggle #}
+      <button id="au-theme-toggle" class="au-iconbtn" type="button" aria-label="toggle theme"><i class="fa-solid fa-moon"></i></button>
+      {% block usertools %}
+        {% if has_permission %}
+          <span class="au-user">{% firstof user.get_short_name user.get_username %}</span>
+          {% if user.has_usable_password %}<a href="{% url 'admin:password_change' %}">{% translate 'Change password' %}</a>{% endif %}
+          <form id="logout-form" method="post" action="{% url 'admin:logout' %}" style="display:inline">{% csrf_token %}<button type="submit" class="au-linkbtn">{% translate 'Log out' %}</button></form>
+        {% endif %}
+      {% endblock %}
+    </div>
+  </header>
+{% endif %}
+
+<div class="au-shell">
+  {% if not is_popup and has_permission %}
+    {# REQUIREMENT 3: collapsible, icon-labeled sidebar — one distinct icon per app #}
+    <aside class="au-sidebar" id="au-sidebar">
+      <button id="au-collapse" class="au-nav-app" type="button" style="opacity:.65">
+        <i class="fa-solid fa-angles-left"></i><span class="au-nav-label">جمع کردن منو</span>
+      </button>
+      {% for app in available_apps %}
+        <div class="au-nav-group">
+          <button class="au-nav-app" type="button" data-toggle>
+            <i class="fa-solid {% if app.app_label == 'accounts' %}fa-users{% elif app.app_label == 'institution' %}fa-graduation-cap{% elif app.app_label == 'auth' %}fa-shield-halved{% else %}fa-cube{% endif %}"></i>
+            {# REQUIREMENT 1/2: plain-Persian app name, not the code label #}
+            <span class="au-nav-label">{{ app|fa_app }}</span>
+            <i class="fa-solid fa-chevron-right au-chevron"></i>
+          </button>
+          <ul class="au-nav-models">
+            {% for model in app.models %}
+              {# REQUIREMENT 1/2: plain-Persian model name, not the code name #}
+              <li><a href="{{ model.admin_url }}"{% if model.admin_url and model.admin_url in request.path %} class="active"{% endif %}>{{ model|fa_model }}</a></li>
+            {% endfor %}
+          </ul>
+        </div>
+      {% endfor %}
+    </aside>
+  {% endif %}
+
+  <main class="au-main">
+    {% if not is_popup %}
+      {% block nav-breadcrumbs %}
+        <nav class="au-breadcrumbs" aria-label="breadcrumbs">
+          {% block breadcrumbs %}<a href="{% url 'admin:index' %}">{% translate 'Home' %}</a>{% endblock %}
+        </nav>
+      {% endblock %}
+      {% block messages %}
+        {% if messages %}
+          <ul class="messagelist">{% for message in messages %}
+            <li{% if message.tags %} class="{{ message.tags }}"{% endif %}>{{ message|capfirst }}</li>
+          {% endfor %}</ul>
+        {% endif %}
+      {% endblock %}
+    {% endif %}
+
+    <div id="content" class="{% block coltype %}colM{% endblock %}">
+      {% block pretitle %}{% endblock %}
+      {% block content_title %}{% if title %}<h1>{{ title }}</h1>{% endif %}{% endblock %}
+      {% block content_subtitle %}{% if subtitle %}<h2>{{ subtitle }}</h2>{% endif %}{% endblock %}
+      {# REQUIREMENT 5: persistent, dismissible one-line "what is this page for" banner #}
+      {% block page_help %}{% if page_help %}
+        <div class="au-help" data-help-key="{{ request.path }}">
+          <i class="fa-solid fa-circle-info au-help-icon" aria-hidden="true"></i>
+          <p>{{ page_help }}</p>
+          <button type="button" class="au-help-x" aria-label="بستن راهنما">&times;</button>
+        </div>
+      {% endif %}{% endblock %}
+      {% block content %}{% block object-tools %}{% endblock %}{{ content }}{% endblock %}
+      {% block sidebar %}{% endblock %}
+      <br class="clear">
+    </div>
+  </main>
+</div>
+
+{% if not is_popup %}{% block footer %}<footer class="au-footer"></footer>{% endblock %}{% endif %}
+</body>
+</html>

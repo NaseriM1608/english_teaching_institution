@@ -1,0 +1,29 @@
+{% extends 'shell/base.html' %}
+{% block shell %}
+<!-- shell-B:start -->
+<a class="skip-link" href="#main">پرش به محتوا</a>
+<div class="ds-shell-b">
+  {% with active=request.resolver_match.url_name %}
+  <aside class="ds-sidebar" id="dsSidebar" aria-label="منوی معلم">
+    <a class="ds-logo" href="{% url 'institution:teacher_dashboard' %}"><i class="fa-solid fa-graduation-cap" aria-hidden="true"></i><span>آموزشگاه</span></a>
+    <a href="{% url 'institution:teacher_dashboard' %}" class="{% if active == 'teacher_dashboard' %}active{% endif %}"><i class="fa-solid fa-gauge" aria-hidden="true"></i> داشبورد</a>
+    <a href="{% url 'institution:teacher_classes' %}" class="{% if active == 'teacher_classes' or active == 'class_dashboard' or active == 'create_exam' or active == 'edit_exam' or active == 'take_attendance' or active == 'get_student_scores' %}active{% endif %}"><i class="fa-regular fa-rectangle-list" aria-hidden="true"></i> کلاس‌ها</a>
+    <a href="{% url 'institution:teacher_calendar' %}" class="{% if active == 'teacher_calendar' %}active{% endif %}"><i class="fa-regular fa-calendar" aria-hidden="true"></i> تقویم</a>
+    <a href="{% url 'institution:teacher_payouts' %}" class="{% if active == 'teacher_payouts' %}active{% endif %}"><i class="fa-solid fa-money-bill-wave" aria-hidden="true"></i> حق‌التدریس</a>
+    <a href="{% url 'institution:teacher_profile' %}" class="{% if active == 'teacher_profile' %}active{% endif %}"><i class="fa-regular fa-user" aria-hidden="true"></i> پروفایل و تنظیمات</a>
+    <a href="{% url 'accounts:logout' %}"><i class="fa-solid fa-arrow-right-from-bracket" aria-hidden="true"></i> خروج</a>
+  </aside>
+  {% endwith %}
+  <div class="ds-main-wrap">
+    <header class="ds-topbar-b">
+      <button type="button" class="ds-burger" id="dsBurger" aria-label="منو"><i class="fa-solid fa-bars" aria-hidden="true"></i></button>
+      <span class="ds-user">{{ user.get_full_name.strip|default:user.username }}</span>
+    </header>
+    <main class="ds-main-b" id="main">
+      {% include 'shell/_messages.html' %}
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</div>
+<!-- shell-B:end -->
+{% endblock %}

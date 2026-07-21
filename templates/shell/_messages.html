@@ -1,0 +1,10 @@
+{% if messages %}
+<div class="messages" role="status">
+  {% for message in messages %}
+    <div class="alert alert-{{ message.tags|default:'info' }}">
+      <span>{{ message }}</span>
+      <button type="button" class="alert-close" aria-label="بستن">&times;</button>
+    </div>
+  {% endfor %}
+</div>
+{% endif %}

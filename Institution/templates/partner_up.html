@@ -1,99 +1,85 @@
-<!DOCTYPE html>
-<html lang="fa" dir="rtl">
-<head>
-    <meta charset="UTF-8">
-    <title>درخواست شریک</title>
-    <style>
-        body {
-            font-family: sans-serif;
-            background-color: #f2f2f2;
-            padding: 0;
-            margin: 0;
-        }
-        .container {
-            max-width: 500px;
-            margin: 50px auto;
-            background: #fff;
-            padding: 25px;
-            border-radius: 8px;
-            box-shadow: 0 0 8px rgba(0,0,0,0.1);
-        }
-        h1 {
-            text-align: center;
-            margin-bottom: 20px;
-        }
-        label {
-            display: block;
-            margin-bottom: 5px;
-            font-weight: bold;
-        }
-        input[type="time"], input[type="checkbox"], select {
-            width: 100%;
-            margin-bottom: 15px;
-            padding: 7px;
-            box-sizing: border-box;
-        }
-        .checkbox-group {
-            display: flex;
-            justify-content: space-between;
-        }
-        .checkbox-group label {
-            flex: 1;
-            text-align: center;
-            font-weight: normal;
-        }
-        button {
-            width: 100%;
-            padding: 10px;
-            background-color: #2196F3;
-            color: #fff;
-            border: none;
-            font-size: 16px;
-            cursor: pointer;
-            border-radius: 5px;
-        }
-        button:hover {
-            background-color: #1976D2;
-        }
-        .error {
-            color: red;
-            margin-bottom: 10px;
-            text-align: center;
-        }
-    </style>
-</head>
-<body>
-    <div class="container">
-        <h1>درخواست شریک</h1>
+{% extends 'shell/base_a.html' %}
+{% block title %}درخواست هم‌تمرین{% endblock %}
 
-        {% if form.errors %}
-            <div class="error">
-                لطفاً خطاهای فرم را بررسی کنید.
-            </div>
-        {% endif %}
+{% block content %}
+<div class="card" style="max-width:640px;margin:0 auto">
+  <h1>پیدا کردن هم‌تمرین</h1>
 
-        <form method="post">
-            {% csrf_token %}
+  {# REQUIREMENT 1: explainer of the real matching algorithm #}
+  <ol style="padding-inline-start:20px" class="muted">
+    <li>روزها و بازه زمانی آزاد خود را انتخاب کنید.</li>
+    <li>یک زبان‌آموز هم‌سطح با روز مشترک و زمان همپوشان پیدا می‌شود.</li>
+    <li>لینک جلسه آنلاین مشترک دریافت می‌کنید.</li>
+  </ol>
 
-            <label for="start_time">ساعت شروع</label>
-            {{ form.start_time }}
+  {# REQUIREMENT 4: non-field errors #}
+  {% if form.non_field_errors %}
+    <div role="alert" class="inline-alert">{{ form.non_field_errors }}</div>
+  {% endif %}
 
-            <label for="end_time">ساعت پایان</label>
-            {{ form.end_time }}
+  <form method="post" id="partnerForm">
+    {% csrf_token %}
+    {# REQUIREMENT 2: day picker wraps the real Django checkbox widgets (Saturday-first) #}
+    <fieldset class="q" style="margin-bottom:16px">
+      <legend>روزهای آزاد</legend>
+      <div class="chip-row">
+        <label class="chip">{{ form.saturday }}<span>شنبه</span></label>
+        <label class="chip">{{ form.sunday }}<span>یکشنبه</span></label>
+        <label class="chip">{{ form.monday }}<span>دوشنبه</span></label>
+        <label class="chip">{{ form.tuesday }}<span>سه‌شنبه</span></label>
+        <label class="chip">{{ form.wednesday }}<span>چهارشنبه</span></label>
+        <label class="chip">{{ form.thursday }}<span>پنج‌شنبه</span></label>
+        <label class="chip">{{ form.friday }}<span>جمعه</span></label>
+      </div>
+    </fieldset>
 
-            <label>روزهای هفته</label>
-            <div class="checkbox-group">
-                {{ form.monday }}<label for="id_monday">شنبه</label>
-                {{ form.tuesday }}<label for="id_tuesday">یکشنبه</label>
-                {{ form.wednesday }}<label for="id_wednesday">دوشنبه</label>
-                {{ form.thursday }}<label for="id_thursday">سه‌شنبه</label>
-                {{ form.friday }}<label for="id_friday">چهارشنبه</label>
-                {{ form.saturday }}<label for="id_saturday">پنج‌شنبه</label>
-                {{ form.sunday }}<label for="id_sunday">جمعه</label>
-            </div>
-
-            <button type="submit">درخواست شریک</button>
-        </form>
+    {# REQUIREMENT 3: time range #}
+    <div class="grid-2">
+      <div class="field">
+        <label for="{{ form.start_time.id_for_label }}">از ساعت</label>
+        {{ form.start_time }}
+        {% if form.start_time.errors %}<ul class="errorlist">{% for e in form.start_time.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+      </div>
+      <div class="field">
+        <label for="{{ form.end_time.id_for_label }}">تا ساعت</label>
+        {{ form.end_time }}
+        {% if form.end_time.errors %}<ul class="errorlist">{% for e in form.end_time.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+      </div>
     </div>
-</body>
-</html>
+    <div role="alert" class="inline-alert" id="timeErr" hidden>ساعت پایان باید بعد از ساعت شروع باشد.</div>
+
+    {# REQUIREMENT 5: submit + queue hint; gated on >=1 day (form.clean enforces the same) #}
+    <button type="submit" class="btn btn-primary btn-block" id="submitBtn" disabled>ثبت درخواست</button>
+    <p class="help" style="text-align:center;margin-top:8px">
+      در صورت نبود هم‌تمرینِ هم‌زمان، درخواست شما در صف می‌ماند.
+    </p>
+  </form>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  var form = document.getElementById('partnerForm');
+  var chips = form.querySelectorAll('.chip input[type=checkbox]');
+  var start = form.querySelector('input[name=start_time]');
+  var end = form.querySelector('input[name=end_time]');
+  var submitBtn = document.getElementById('submitBtn');
+  var timeErr = document.getElementById('timeErr');
+
+  function sync() {
+    var anyDay = false;
+    chips.forEach(function (c) {
+      c.closest('.chip').classList.toggle('on', c.checked);
+      if (c.checked) anyDay = true;
+    });
+    var timesOk = start.value && end.value && end.value > start.value;
+    timeErr.hidden = !(start.value && end.value) || timesOk;
+    submitBtn.disabled = !(anyDay && timesOk);
+  }
+  chips.forEach(function (c) { c.addEventListener('change', sync); });
+  [start, end].forEach(function (el) { el.addEventListener('input', sync); });
+  sync();
+});
+</script>
+{% endblock %}

@@ -1,0 +1,51 @@
+{% extends 'shell/base_c.html' %}
+{% block title %}آزمون کلاس | رایتینگ{% endblock %}
+{% block section_label %}بخش ۳ از ۴: رایتینگ{% endblock %}
+{% block section_pct %}75{% endblock %}
+
+{% block content %}
+{# REQUIREMENT 1: exactly one prompt; the submit view reads only `writing_answer` #}
+<form method="post" action="{% url 'institution:submit_exam_writing_answer' exam_result.id %}" id="writingForm" data-autosubmit>
+  {% csrf_token %}
+  <div class="card">
+    <h3 id="writingPrompt" dir="auto">سوال نوشتاری: {{ problem.problem }}</h3>
+    <textarea name="writing_answer" id="writingArea" aria-labelledby="writingPrompt"
+              dir="auto" style="min-height:220px"></textarea>
+    <div class="page-head" style="margin-top:8px;margin-bottom:0">
+      {# REQUIREMENT 2: word count + clear #}
+      <span class="word-count" id="wordCount">0 کلمه</span>
+      <button type="button" class="btn btn-secondary btn-sm" id="clearBtn">پاک کردن</button>
+    </div>
+  </div>
+  {# REQUIREMENT 5: fixed next section #}
+  <button type="submit" class="btn btn-primary btn-block" id="submitBtn" style="margin-top:16px">ثبت و ادامه به لیسنینگ</button>
+</form>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  var ta = document.getElementById('writingArea');
+  var counter = document.getElementById('wordCount');
+  var form = document.getElementById('writingForm');
+
+  function count() {
+    var words = ta.value.trim() ? ta.value.trim().split(/\s+/).length : 0;
+    counter.textContent = words + ' کلمه';
+  }
+  ta.addEventListener('input', count);
+  document.getElementById('clearBtn').addEventListener('click', function () {
+    if (ta.value && confirm('پاسخ پاک شود؟')) { ta.value = ''; count(); }
+  });
+
+  // REQUIREMENT 4: empty answer is stored nowhere and gets no score
+  form.addEventListener('submit', function (e) {
+    if (!ta.value.trim() &&
+        !confirm('پاسخ خالی ثبت می‌شود و نمره‌ای دریافت نمی‌کند. ادامه می‌دهید؟')) {
+      e.preventDefault();
+    }
+  });
+  count();
+});
+</script>
+{% endblock %}

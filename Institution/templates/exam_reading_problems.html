@@ -1,0 +1,10 @@
+{% extends 'shell/base_c.html' %}
+{% block title %}آزمون کلاس | ریدینگ{% endblock %}
+{% block section_label %}بخش ۲ از ۴: ریدینگ{% endblock %}
+{% block section_pct %}50{% endblock %}
+
+{% block content %}
+{# REQUIREMENT 1: identical engine to the placement reading page #}
+{% url 'institution:submit_exam_reading_answers' exam_result_id=exam_result.id as submit_url %}
+{% include 'shell/_reading_engine.html' with form_action=submit_url submit_label='ثبت و ادامه به رایتینگ' passage_text=passage.passage %}
+{% endblock %}

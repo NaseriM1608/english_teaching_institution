@@ -1,0 +1,53 @@
+{# Shared listening body: custom audio player + all questions on one page.
+   Params (via include ... with): form_action (resolved URL), submit_label, confirm_text.
+   Context: passage (has audio_file), problems (each .problem, .answers with .id/.answer). #}
+<div class="card" id="playerCard" style="margin-bottom:16px">
+  <div class="player">
+    <button type="button" class="pp" id="ppBtn" aria-label="پخش"><i class="fa-solid fa-play" aria-hidden="true"></i></button>
+    <input type="range" id="prog" min="0" max="100" value="0" aria-label="پیشروی فایل صوتی" aria-valuetext="0:00">
+    <span class="ptime" id="ptime">0:00 / 0:00</span>
+  </div>
+  <audio id="audio" preload="metadata" src="{{ passage.audio_file.url }}"></audio>
+</div>
+{# audio failure state: questions stay answerable #}
+<div class="card" id="audioError" role="alert" hidden
+     style="border-color:var(--danger);color:var(--danger);margin-bottom:16px">
+  <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
+  فایل صوتی در دسترس نیست. در صورت امکان به سوالات پاسخ دهید.
+</div>
+
+<form id="listeningForm" method="POST" action="{{ form_action }}" data-autosubmit>
+  {% csrf_token %}
+  <div class="page-head" style="margin-bottom:8px">
+    <span class="muted" style="font-size:13px">
+      <span id="statusText"></span>؛ مجموع <span id="totalQuestionsDisplay">{{ problems|length }}</span> سوال
+    </span>
+  </div>
+  <div class="progress-bar" style="margin-bottom:16px">
+    <div class="progress-fill" id="answerFill" style="width:0%"></div>
+  </div>
+
+  {% for problem in problems %}
+    <fieldset class="q card" style="margin-bottom:16px">
+      <legend dir="auto">{{ forloop.counter }}. {{ problem.problem }}</legend>
+      {% for answer in problem.answers.all %}
+        <label class="option" dir="ltr">
+          <input class="answer-watch" type="radio" name="problem_{{ problem.id }}" value="{{ answer.id }}">
+          <span>{{ answer.answer }}</span>
+        </label>
+      {% endfor %}
+    </fieldset>
+  {% endfor %}
+
+  <button type="submit" class="btn btn-primary btn-block" id="submitBtn">{{ submit_label }}</button>
+</form>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  var form = document.getElementById('listeningForm');
+  form.addEventListener('submit', function (e) {
+    // only intercept the user's click, not the timer auto-submit (submit() bypasses handlers)
+    if (!confirm("{{ confirm_text|escapejs }}")) e.preventDefault();
+  });
+});
+</script>

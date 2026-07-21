@@ -18,10 +18,17 @@ from django.contrib import admin
 from django.urls import path, include
 
 import Institution.urls, Accounts.urls
+from django.conf import settings
+from django.conf.urls.static import static
 
 urlpatterns = [
     path('admin/', admin.site.urls),
-    path('accounts/',include(Accounts.urls)),
-    path('institution/', include(Institution.urls)),
-    path('', include(Institution.urls))
+    path('accounts/', include(Accounts.urls)),
+    # Institution is mounted once, at the site root. It was previously also
+    # included at 'institution/' here and again at 'accounts/institution/'
+    # (via Accounts.urls), so every view answered at three URLs.
+    path('', include(Institution.urls)),
 ]
+
+if settings.DEBUG:
+    urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

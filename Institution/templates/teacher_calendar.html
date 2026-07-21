@@ -1,0 +1,66 @@
+{% extends 'shell/base_b.html' %}
+{% block title %}تقویم هفتگی{% endblock %}
+
+{% block content %}
+<h1>تقویم هفتگی</h1>
+
+{% if schedule %}
+  {# REQUIREMENT 1: seven-day board, Saturday-first; sessions grouped per day #}
+  <div class="calendar-board" id="calBoard">
+    {% for day_name in week_days %}
+      <div class="calendar-col" data-day="{{ day_name }}">
+        <h4>{{ day_name }}</h4>
+        {% for session in schedule %}
+          {% if session.day_name == day_name %}
+            <div class="session-block">
+              <div style="font-weight:700" dir="ltr">{{ session.time }}</div>
+              <div>{{ session.class_name }}</div>
+              <span class="badge badge-outline">{{ session.level }}</span>
+              <span class="badge badge-primary">{{ session.badge }}</span>
+            </div>
+          {% endif %}
+        {% endfor %}
+        <span class="muted no-session">-</span>
+      </div>
+    {% endfor %}
+  </div>
+{% else %}
+  {# REQUIREMENT 4: empty week #}
+  <div class="card empty-state">
+    <i class="fa-regular fa-calendar-xmark" aria-hidden="true"></i>
+    <p>این هفته جلسه‌ای ندارید.</p>
+    <a class="btn btn-secondary" href="{% url 'institution:teacher_classes' %}">کلاس‌های من</a>
+  </div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  var cols = document.querySelectorAll('#calBoard .calendar-col');
+  if (!cols.length) return;
+
+  // hide the "—" placeholder on days that have sessions; tag empty days for mobile
+  cols.forEach(function (col) {
+    var has = col.querySelectorAll('.session-block').length > 0;
+    var dash = col.querySelector('.no-session');
+    if (dash) dash.hidden = has;
+    col.classList.toggle('is-empty', !has);
+  });
+
+  // REQUIREMENT 2: highlight today's column (client-side, display only)
+  var dayNames = ['یکشنبه', 'دوشنبه', 'سه‌شنبه', 'چهارشنبه', 'پنج‌شنبه', 'جمعه', 'شنبه']; // JS getDay(): 0=Sunday
+  var today = dayNames[new Date().getDay()];
+  cols.forEach(function (col) {
+    if (col.dataset.day === today) {
+      col.classList.add('today');
+      var tag = document.createElement('span');
+      tag.className = 'badge badge-primary';
+      tag.textContent = 'امروز';
+      col.querySelector('h4').appendChild(document.createTextNode(' '));
+      col.querySelector('h4').appendChild(tag);
+    }
+  });
+});
+</script>
+{% endblock %}

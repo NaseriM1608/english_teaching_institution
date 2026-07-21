@@ -1,0 +1,50 @@
+{% extends 'shell/base_b.html' %}
+{% block title %}تصحیح نوشتاری | {{ exam.name }}{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1 style="margin:0">تصحیح نوشتاری: {{ exam.name }}</h1>
+    <p class="muted" style="margin:0">نمره هر پاسخ از ۰ تا ۱۰۰؛ با ذخیره، نمره کل آزمون دوباره محاسبه می‌شود.</p>
+  </div>
+  <a class="btn btn-secondary btn-sm" href="{% url 'institution:class_dashboard' class_id=exam.classroom.id %}">بازگشت به داشبورد کلاس</a>
+</div>
+
+{% if problem %}
+  <div class="card" style="margin-bottom:16px">
+    <h3>صورت سوال</h3>
+    <p dir="auto" class="muted">{{ problem.problem }}</p>
+  </div>
+{% endif %}
+
+{% if answers %}
+<form method="post">
+  {% csrf_token %}
+  {% for answer in answers %}
+    <div class="card" style="margin-bottom:16px">
+      <div class="page-head" style="margin-bottom:8px">
+        <h3 style="margin:0">
+          <span class="avatar" aria-hidden="true" style="width:32px;height:32px;font-size:14px;flex-basis:32px">
+            {{ answer.exam_result.enrollment.student.user.first_name|first|default:"د" }}
+          </span>
+          {{ answer.exam_result.enrollment.student.user.get_full_name }}
+        </h3>
+        <div class="field" style="margin:0;flex-direction:row;align-items:center;gap:8px">
+          <label for="score_{{ answer.id }}" style="white-space:nowrap">نمره (۰ تا ۱۰۰)</label>
+          <input type="number" id="score_{{ answer.id }}" name="score_{{ answer.id }}"
+                 min="0" max="100" step="any" style="width:110px"
+                 value="{{ answer.exam_result.student_writing_score|floatformat:0 }}">
+        </div>
+      </div>
+      <p dir="auto" style="background:var(--bg);border-radius:var(--r-input);padding:12px 16px">{{ answer.writing_answer }}</p>
+    </div>
+  {% endfor %}
+  <button type="submit" class="btn btn-primary">ذخیره نمرات</button>
+</form>
+{% else %}
+  <div class="card empty-state">
+    <i class="fa-regular fa-file-lines" aria-hidden="true"></i>
+    <p>هنوز پاسخ نوشتاری‌ای برای این آزمون ثبت نشده است.</p>
+  </div>
+{% endif %}
+{% endblock %}

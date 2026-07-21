@@ -1,0 +1,94 @@
+{% extends 'shell/base_a.html' %}
+{% block title %}فهرست کلاس‌ها{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <h1>کلاس‌های فعال</h1>
+  <a class="btn btn-secondary btn-sm" href="{% url 'institution:student_dashboard' %}">بازگشت به داشبورد</a>
+</div>
+
+{% if classes %}
+  {# REQUIREMENT 1: level filter chips from the real levels present #}
+  <div class="chip-row" id="levelFilter" style="margin-bottom:16px;overflow-x:auto;flex-wrap:nowrap">
+    <button type="button" class="chip on" data-level="" aria-pressed="true">همه</button>
+    {% regroup classes|dictsort:"level" by level as level_groups %}
+    {% for group in level_groups %}
+      <button type="button" class="chip" data-level="{{ group.grouper }}" aria-pressed="false">{{ group.grouper }}</button>
+    {% endfor %}
+  </div>
+
+  {# REQUIREMENT 2/3: card grid with three mutually exclusive action states #}
+  <div class="grid-3" id="classGrid">
+    {% for class in classes %}
+      <div class="card class-card" data-level="{{ class.level }}">
+        <div class="page-head" style="margin-bottom:8px">
+          <h3 style="margin:0">{{ class.name }}</h3>
+          <span class="badge badge-primary">{{ class.level }}</span>
+        </div>
+        <div class="row-item"><span class="muted">استاد:</span><span>{{ class.teacher }}</span></div>
+        <div class="row-item"><span class="muted">ساعت:</span><span dir="ltr">{{ class.time }}</span></div>
+        <div class="row-item">
+          <span class="muted">روزها:</span>
+          <span>{% for day in class.days %}<span class="badge badge-outline" style="margin-inline-end:4px">{{ day }}</span>{% endfor %}</span>
+        </div>
+        {# REQUIREMENT 6: low-capacity emphasis (UI threshold 3) #}
+        <div class="row-item">
+          <span class="muted">ظرفیت باقی‌مانده:</span>
+          {% if not class.is_full and class.remaining_capacity <= 3 %}
+            <span style="color:var(--warning);font-weight:700">{{ class.remaining_capacity }} !</span>
+          {% else %}
+            <span class="muted">{{ class.remaining_capacity }}</span>
+          {% endif %}
+        </div>
+        <div class="row-item">
+          <span class="muted">شهریه:</span>
+          {% if class.price %}
+            <span style="font-weight:700">{{ class.price|floatformat:0 }} تومان</span>
+          {% else %}
+            <span class="badge badge-success">رایگان</span>
+          {% endif %}
+        </div>
+        <div style="margin-top:12px">
+          {% if class.is_enrolled %}
+            <button type="button" class="btn btn-block badge-success" style="background:var(--success);color:#fff" disabled>ثبت‌نام شده</button>
+          {% elif class.is_full %}
+            <button type="button" class="btn btn-secondary btn-block" disabled>تکمیل ظرفیت</button>
+          {% else %}
+            <form method="post" action="{% url 'institution:enroll_to_class' class.id %}" style="width:100%">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-primary btn-block">{% if class.price %}پرداخت و ثبت‌نام{% else %}ثبت‌نام{% endif %}</button>
+            </form>
+          {% endif %}
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+{% else %}
+  {# REQUIREMENT 5: empty state — no chips rendered #}
+  <div class="card empty-state">
+    <i class="fa-regular fa-calendar-xmark" aria-hidden="true"></i>
+    <p>کلاسی برای نمایش وجود ندارد.</p>
+    <a class="btn btn-secondary" href="{% url 'institution:student_dashboard' %}">بازگشت به داشبورد</a>
+  </div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  var chips = document.querySelectorAll('#levelFilter .chip');
+  var cards = document.querySelectorAll('#classGrid .class-card');
+  chips.forEach(function (chip) {
+    chip.addEventListener('click', function () {
+      chips.forEach(function (c) { c.classList.remove('on'); c.setAttribute('aria-pressed', 'false'); });
+      chip.classList.add('on');
+      chip.setAttribute('aria-pressed', 'true');
+      var lvl = chip.dataset.level;
+      cards.forEach(function (card) {
+        card.style.display = (!lvl || card.dataset.level === lvl) ? '' : 'none';
+      });
+    });
+  });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,77 @@
+{% extends 'shell/base_a.html' %}
+{% load jalali %}
+{% block title %}درخواست تدریس{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width:640px;margin:32px auto">
+  <h1>درخواست تدریس</h1>
+
+  {% if teaching_request %}
+    {# REQUIREMENT 2/3: status card — no form once a request exists #}
+    <div class="row-item">
+      <span>وضعیت درخواست:</span>
+      {% if teaching_request.status == 'P' %}
+        <span class="badge badge-warning">{{ teaching_request.get_status_display }}</span>
+      {% elif teaching_request.status == 'A' %}
+        <span class="badge badge-success">{{ teaching_request.get_status_display }}</span>
+      {% else %}
+        <span class="badge badge-danger">{{ teaching_request.get_status_display }}</span>
+      {% endif %}
+    </div>
+    <div class="row-item"><span>تاریخ ثبت:</span><span>{{ teaching_request.request_date|jdate }}</span></div>
+    <div class="row-item"><span>رزومه ارسالی:</span><a href="{{ teaching_request.resume.url }}" target="_blank" rel="noopener">مشاهده فایل</a></div>
+
+    {% if teaching_request.status == 'R' %}
+      <p class="muted" style="margin-top:16px">
+        درخواست شما رد شده است. در صورت وجود اعتراض با پشتیبانی تماس بگیرید.
+      </p>
+    {% elif teaching_request.status == 'P' %}
+      <p class="muted" style="margin-top:16px">درخواست شما در حال بررسی است. نتیجه از طریق پیامک اطلاع‌رسانی می‌شود.</p>
+    {% endif %}
+  {% else %}
+    {# REQUIREMENT 1: application form with read-only identity + resume dropzone #}
+    <p class="muted">اطلاعات زیر از حساب شما خوانده می‌شود؛ فقط رزومه را بارگذاری کنید.</p>
+    <div class="row-item"><span>نام:</span><span>{{ user.first_name }}</span></div>
+    <div class="row-item"><span>نام خانوادگی:</span><span>{{ user.last_name }}</span></div>
+    <div class="row-item"><span>شماره موبایل:</span><span dir="ltr">{{ user.username }}</span></div>
+    <div class="row-item"><span>ایمیل:</span><span dir="ltr">{{ user.email|default:"-" }}</span></div>
+
+    <form method="post" enctype="multipart/form-data" id="teachingForm" style="margin-top:20px">
+      {% csrf_token %}
+      <div class="field">
+        <label for="{{ form.resume.id_for_label }}" class="card" style="text-align:center;cursor:pointer;border-style:dashed">
+          <i class="fa-solid fa-file-arrow-up" aria-hidden="true" style="font-size:28px;color:var(--primary)"></i>
+          <span style="display:block;font-weight:700;margin-top:8px">بارگذاری رزومه</span>
+          <span class="help" id="fileName">فایلی انتخاب نشده است</span>
+          {{ form.resume }}
+        </label>
+        {% if form.resume.errors %}<ul class="errorlist">{% for e in form.resume.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+      </div>
+      <button type="submit" class="btn btn-primary btn-block">ثبت درخواست تدریس</button>
+    </form>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+  /* keep the real file input focusable but visually inside the dropzone */
+  #teachingForm input[type=file]{margin-top:12px}
+</style>
+{% endblock %}
+
+{% block extra_js %}
+{% if not teaching_request %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  var input = document.querySelector('#teachingForm input[type=file]');
+  var nameEl = document.getElementById('fileName');
+  if (input) {
+    input.addEventListener('change', function () {
+      nameEl.textContent = input.files.length ? input.files[0].name : 'فایلی انتخاب نشده است';
+    });
+  }
+});
+</script>
+{% endif %}
+{% endblock %}
